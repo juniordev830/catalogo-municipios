@@ -81,3 +81,7 @@ O campo opcional `codigo_ibge`, quando presente, é único dentro do catálogo p
 Como testaria uma consulta por raio próximo do limite do filtro? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+## Integração Laravel 13
+
+Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. [Instalação, endpoints, autenticação e testes](laravel/README.md). A disponibilidade na branch principal depende da aprovação do PR desta integração.

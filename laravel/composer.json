@@ -7,13 +7,18 @@
   },
   "autoload": {
     "psr-4": {
-      "Municipios\\": "../src/"
+      "Municipios\\": "../src/",
+      "App\\": "app/"
     }
   },
   "scripts": {
-    "test": "@php tests/smoke.php"
+    "test": [
+      "@php tests/smoke.php",
+      "@php tests/regression.php"
+    ]
   },
   "config": {
     "sort-packages": true
-  }
+  },
+  "description": "API Laravel complementar ao domínio existente de catalogo-municipios"
 }
