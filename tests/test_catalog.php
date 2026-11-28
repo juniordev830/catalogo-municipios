@@ -227,7 +227,7 @@ $tests = [
         $input['municipios'][0]['nome'] = '=2+3';
         $csv = Catalog::csv(Catalog::search(Catalog::validate($input)));
         check(str_contains($csv, "'=2+3"), 'Fórmula não neutralizada');
-        $rows = array_map('str_getcsv', array_filter(explode("\n", trim($csv))));
+        $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), array_filter(explode("\n", trim($csv))));
         equal(5, count($rows));
         equal(8, count($rows[1]));
     },
