@@ -264,6 +264,34 @@ $tests = [
             unlink($file);
         }
     },
+    'cli accepts a 5 MB UTF-8 BOM catalog' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $document = "\xEF\xBB\xBF" . json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+            $contents = str_pad($document, 5_000_000, ' ');
+            equal(5_000_000, file_put_contents($file, $contents));
+            [$status, $out, $error] = executeCli([$file, '--format=stats']);
+            equal(0, $status);
+            equal('', $error);
+            equal(4, json_decode($out, true, 32, JSON_THROW_ON_ERROR)['total_municipios']);
+        } finally {
+            unlink($file);
+        }
+    },
+    'cli rejects a catalog one byte larger than 5 MB before decoding' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $document = "\xEF\xBB\xBF" . json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+            $contents = str_pad($document, 5_000_001, ' ');
+            equal(5_000_001, file_put_contents($file, $contents));
+            [$status, $out, $error] = executeCli([$file]);
+            equal(2, $status);
+            equal('', $out);
+            check(str_contains($error, '5 MB'), 'Limite não apresentado na CLI');
+        } finally {
+            unlink($file);
+        }
+    },
     'cli reports errors without tracebacks' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {
