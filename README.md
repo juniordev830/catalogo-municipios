@@ -31,6 +31,8 @@ php catalog.php examples/catalogo.json --format=geojson
 
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 
+A CLI aceita arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.
+
 ## Estrutura do JSON
 
 O arquivo deve conter `fonte` (identificação textual), `atualizado_em` (data real em AAAA-MM-DD) e `municipios` (lista). Cada município precisa de `id` (inteiro positivo único), `nome` (texto) e `uf` (uma das 27 siglas brasileiras).
@@ -62,7 +64,7 @@ php main.php --self-test
 php tests/test_catalog.php
 ```
 
-O GitHub Actions executa análise de sintaxe, os testes originais e 23 novos cenários. A suíte cobre validações, filtros, ordenação, distâncias, exportação, neutralização de fórmulas e a CLI.
+O GitHub Actions executa análise de sintaxe, o autoteste original e a suíte do catálogo. A suíte cobre validações, filtros, ordenação, distâncias, exportação, neutralização de fórmulas e a CLI.
 
 ## Limitações
 
