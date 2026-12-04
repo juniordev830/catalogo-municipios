@@ -86,4 +86,4 @@ Mantido por [João Junior](https://github.com/juniordev830).
 
 ## Integração Laravel 13
 
-Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. [Instalação, endpoints, autenticação e testes](laravel/README.md). A disponibilidade na branch principal depende da aprovação do PR desta integração.
+Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. [Instalação, endpoints, autenticação e testes](laravel/README.md). A integração está na branch principal; a CLI independente não precisa do Laravel.
