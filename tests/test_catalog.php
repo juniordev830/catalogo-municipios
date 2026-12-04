@@ -227,7 +227,7 @@ $tests = [
         $input['municipios'][0]['nome'] = '=2+3';
         $csv = Catalog::csv(Catalog::search(Catalog::validate($input)));
         check(str_contains($csv, "'=2+3"), 'Fórmula não neutralizada');
-        $rows = array_map('str_getcsv', array_filter(explode("\n", trim($csv))));
+        $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), array_filter(explode("\n", trim($csv))));
         equal(5, count($rows));
         equal(8, count($rows[1]));
     },
@@ -264,13 +264,29 @@ $tests = [
             unlink($file);
         }
     },
-    'cli rejects oversized catalog before decoding' => function (): void {
+    'cli accepts a 5 MB UTF-8 BOM catalog' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {
-            file_put_contents($file, str_repeat('x', 5_000_001));
-            [$status, $output, $error] = executeCli([$file]);
+            $document = "\xEF\xBB\xBF" . json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+            $contents = str_pad($document, 5_000_000, ' ');
+            equal(5_000_000, file_put_contents($file, $contents));
+            [$status, $out, $error] = executeCli([$file, '--format=stats']);
+            equal(0, $status);
+            equal('', $error);
+            equal(4, json_decode($out, true, 32, JSON_THROW_ON_ERROR)['total_municipios']);
+        } finally {
+            unlink($file);
+        }
+    },
+    'cli rejects a catalog one byte larger than 5 MB before decoding' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $document = "\xEF\xBB\xBF" . json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+            $contents = str_pad($document, 5_000_001, ' ');
+            equal(5_000_001, file_put_contents($file, $contents));
+            [$status, $out, $error] = executeCli([$file]);
             equal(2, $status);
-            equal('', $output);
+            equal('', $out);
             check(str_contains($error, '5 MB'), 'Limite não apresentado na CLI');
         } finally {
             unlink($file);

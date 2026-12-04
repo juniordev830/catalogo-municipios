@@ -1,5 +1,7 @@
 # Catálogo de Municípios
 
+**Navegação** · [Requisitos](#requisitos) · [Compatibilidade](#compatibilidade) · [Estrutura do JSON](#estrutura-do-json) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Ferramenta offline em PHP para consultar registros municipais com filtros, paginação, estatísticas, raio geográfico e exportação CSV/GeoJSON. Não consulta APIs, não modifica dados de origem e **não apresenta o conjunto de exemplo como base oficial do IBGE**.
 
 ## Requisitos
@@ -28,6 +30,8 @@ php catalog.php examples/catalogo.json --format=geojson
 ```
 
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
+
+A CLI aceita arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.
 
 ## Estrutura do JSON
 
@@ -60,7 +64,7 @@ php main.php --self-test
 php tests/test_catalog.php
 ```
 
-O GitHub Actions executa análise de sintaxe, os testes originais e 23 novos cenários. A suíte cobre validações, filtros, ordenação, distâncias, exportação, neutralização de fórmulas e a CLI.
+O GitHub Actions executa análise de sintaxe, o autoteste original e a suíte do catálogo. A suíte cobre validações, filtros, ordenação, distâncias, exportação, neutralização de fórmulas e a CLI.
 
 ## Limitações
 
@@ -73,3 +77,13 @@ Licença: ainda não definida.
 Consulte o [guia de validação e manutenção](docs/GUIA_DE_VALIDACAO.md) para reproduzir testes, entender as limitações e revisar mudanças com segurança.
 
 O campo opcional `codigo_ibge`, quando presente, é único dentro do catálogo para impedir que duas cidades compartilhem o mesmo identificador oficial. Exportações GeoJSON agora incluem `Feature.id` igual ao ID do município, facilitando a seleção e o rastreamento de pontos em visualizadores GIS.
+
+## Código e roteiro de estudo
+
+Como testaria uma consulta por raio próximo do limite do filtro? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
+
+## Integração Laravel 13
+
+Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. [Instalação, endpoints, autenticação e testes](laravel/README.md). A disponibilidade na branch principal depende da aprovação do PR desta integração.

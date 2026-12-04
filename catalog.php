@@ -71,12 +71,16 @@ function catalogCli(array $arguments): int
         if (!is_file($file) || !is_readable($file)) {
             throw new RuntimeException('Arquivo não encontrado ou ilegível');
         }
-        $contents = file_get_contents($file, false, null, 0, 5_000_001);
+        $maxCatalogBytes = 5_000_000;
+        $contents = file_get_contents($file, false, null, 0, $maxCatalogBytes + 1);
         if ($contents === false) {
             throw new RuntimeException('Falha ao ler catálogo');
         }
-        if (strlen($contents) > 5_000_000) {
+        if (strlen($contents) > $maxCatalogBytes) {
             throw new InvalidArgumentException('Catálogo JSON excede 5 MB');
+        }
+        if (str_starts_with($contents, "\xEF\xBB\xBF")) {
+            $contents = substr($contents, 3);
         }
         $input = json_decode($contents, true, 64, JSON_THROW_ON_ERROR);
         if (!is_array($input)) {
