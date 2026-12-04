@@ -163,6 +163,24 @@ $tests = [
         equal(null, $second['paginacao']['proximo_offset']);
         equal(2, count($second['resultados']));
     },
+    'name ordering preserves accents, lexical comparison and ties across pages' => function (): void {
+        $catalog = Catalog::validate(sampleCatalog(['municipios' => [
+            ['id' => 9, 'nome' => 'São Cristóvão', 'uf' => 'SE'],
+            ['id' => 2, 'nome' => 'SAO CRISTOVAO', 'uf' => 'RN'],
+            ['id' => 3, 'nome' => 'São Domingos', 'uf' => 'SE'],
+            ['id' => 4, 'nome' => '10', 'uf' => 'RN'],
+            ['id' => 5, 'nome' => '2', 'uf' => 'RN'],
+        ]]));
+        $all = Catalog::search($catalog);
+        equal([4, 5, 2, 9, 3], array_column($all['resultados'], 'id'));
+        $first = Catalog::search($catalog, ['termo' => 'são', 'order' => 'desc', 'limit' => 2]);
+        equal([3, 2], array_column($first['resultados'], 'id'));
+        equal(['RN' => 1, 'SE' => 2], $first['quantidade_por_uf']);
+        $second = Catalog::search($catalog, ['termo' => 'São', 'order' => 'desc', 'limit' => 2, 'offset' => 2]);
+        equal([9], array_column($second['resultados'], 'id'));
+        equal('São Cristóvão', $second['resultados'][0]['nome']);
+        equal(array_keys($catalog['municipios'][0]), array_keys($second['resultados'][0]));
+    },
     'sorts descending by population' => function (): void {
         $result = Catalog::search(Catalog::validate(sampleCatalog()), [
             'sort' => 'populacao', 'order' => 'desc',

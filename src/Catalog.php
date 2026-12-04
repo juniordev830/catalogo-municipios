@@ -120,12 +120,17 @@ final class Catalog
         }
 
         $filtered = [];
+        $normalizedNames = [];
         foreach ($catalog['municipios'] as $city) {
             if ($uf !== null && $city['uf'] !== $uf) {
                 continue;
             }
-            if ($term !== '' && !str_contains(self::normalize($city['nome']), $term)) {
-                continue;
+            $normalizedName = null;
+            if ($term !== '') {
+                $normalizedName = self::normalize($city['nome']);
+                if (!str_contains($normalizedName, $term)) {
+                    continue;
+                }
             }
             if ($min !== null && ($city['populacao'] === null || $city['populacao'] < $min)) {
                 continue;
@@ -145,13 +150,16 @@ final class Catalog
                 }
                 $city['distancia_km'] = round($distance, 2);
             }
+            if ($sort === 'nome') {
+                $normalizedNames[$city['id']] = $normalizedName ?? self::normalize($city['nome']);
+            }
             $filtered[] = $city;
         }
 
-        usort($filtered, static function (array $left, array $right) use ($sort, $order): int {
-            $key = $sort === 'distancia' ? 'distancia_km' : $sort;
-            $a = $left[$key] ?? null;
-            $b = $right[$key] ?? null;
+        $key = $sort === 'distancia' ? 'distancia_km' : $sort;
+        usort($filtered, static function (array $left, array $right) use ($key, $order, $normalizedNames): int {
+            $a = $key === 'nome' ? $normalizedNames[$left['id']] : ($left[$key] ?? null);
+            $b = $key === 'nome' ? $normalizedNames[$right['id']] : ($right[$key] ?? null);
             if ($a === null && $b !== null) {
                 return 1;
             }
@@ -159,7 +167,7 @@ final class Catalog
                 return -1;
             }
             $comparison = is_string($a) && is_string($b)
-                ? strcmp(Catalog::normalize($a), Catalog::normalize($b))
+                ? strcmp($a, $b)
                 : ($a <=> $b);
             if ($order === 'desc') {
                 $comparison = -$comparison;
