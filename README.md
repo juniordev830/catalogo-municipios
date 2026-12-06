@@ -43,7 +43,7 @@ São opcionais: `populacao` (inteiro não negativo), `latitude` e `longitude` (s
 
 - Busca por nome sem diferenciar maiúsculas e acentos portugueses.
 - Filtros por UF, população mínima e máxima.
-- Ordenação por nome, UF, ID, população ou distância, com paginação estável.
+- Ordenação por nome, UF, ID, população ou distância, com paginação estável. A distância é arredondada só na saída, não na ordenação.
 - Busca em raio por fórmula de Haversine (distância aproximada em quilômetros), somente para registros com coordenadas.
 - Estatísticas sobre cobertura de população, coordenadas e quantidades por UF.
 - Exportação CSV com neutralização de células que poderiam ser interpretadas como fórmulas.
