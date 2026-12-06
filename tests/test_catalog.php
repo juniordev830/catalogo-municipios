@@ -217,6 +217,24 @@ $tests = [
         equal(0.0, $result['resultados'][0]['distancia_km']);
         check($result['resultados'][1]['distancia_km'] > 0, 'Distância ausente');
     },
+    'distance order uses unrounded values across pages and keeps true ties stable' => function (): void {
+        $catalog = Catalog::validate(sampleCatalog(['municipios' => [
+            ['id' => 1, 'nome' => 'Mais distante', 'uf' => 'RN', 'latitude' => 0, 'longitude' => 0.01002],
+            ['id' => 3, 'nome' => 'Ponto próximo B', 'uf' => 'RN', 'latitude' => 0, 'longitude' => -0.01],
+            ['id' => 2, 'nome' => 'Ponto próximo A', 'uf' => 'RN', 'latitude' => 0, 'longitude' => 0.01],
+        ]]));
+        $query = ['latitude' => 0, 'longitude' => 0, 'raio_km' => 2, 'sort' => 'distancia'];
+        $ascending = Catalog::search($catalog, $query);
+        equal([2, 3, 1], array_column($ascending['resultados'], 'id'));
+        equal([1.11, 1.11, 1.11], array_column($ascending['resultados'], 'distancia_km'));
+        $descending = Catalog::search($catalog, $query + ['order' => 'desc']);
+        equal([1, 2, 3], array_column($descending['resultados'], 'id'));
+        $first = Catalog::search($catalog, $query + ['limit' => 2]);
+        equal(2, $first['paginacao']['proximo_offset']);
+        equal([2, 3], array_column($first['resultados'], 'id'));
+        $second = Catalog::search($catalog, $query + ['limit' => 2, 'offset' => 2]);
+        equal([1], array_column($second['resultados'], 'id'));
+    },
     'geofilter rejects incomplete or invalid options' => function (): void {
         $catalog = Catalog::validate(sampleCatalog());
         invalid(fn () => Catalog::search($catalog, ['latitude' => 0]), 'geográfico');

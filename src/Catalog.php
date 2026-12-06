@@ -120,7 +120,7 @@ final class Catalog
         }
 
         $filtered = [];
-        $normalizedNames = [];
+        $sortValues = [];
         foreach ($catalog['municipios'] as $city) {
             if ($uf !== null && $city['uf'] !== $uf) {
                 continue;
@@ -149,17 +149,20 @@ final class Catalog
                     continue;
                 }
                 $city['distancia_km'] = round($distance, 2);
+                if ($sort === 'distancia') {
+                    $sortValues[$city['id']] = $distance;
+                }
             }
             if ($sort === 'nome') {
-                $normalizedNames[$city['id']] = $normalizedName ?? self::normalize($city['nome']);
+                $sortValues[$city['id']] = $normalizedName ?? self::normalize($city['nome']);
             }
             $filtered[] = $city;
         }
 
-        $key = $sort === 'distancia' ? 'distancia_km' : $sort;
-        usort($filtered, static function (array $left, array $right) use ($key, $order, $normalizedNames): int {
-            $a = $key === 'nome' ? $normalizedNames[$left['id']] : ($left[$key] ?? null);
-            $b = $key === 'nome' ? $normalizedNames[$right['id']] : ($right[$key] ?? null);
+        $usesSortValues = $sort === 'nome' || $sort === 'distancia';
+        usort($filtered, static function (array $left, array $right) use ($sort, $order, $sortValues, $usesSortValues): int {
+            $a = $usesSortValues ? $sortValues[$left['id']] : ($left[$sort] ?? null);
+            $b = $usesSortValues ? $sortValues[$right['id']] : ($right[$sort] ?? null);
             if ($a === null && $b !== null) {
                 return 1;
             }
