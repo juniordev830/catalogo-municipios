@@ -28,6 +28,7 @@ function catalogCli(array $arguments): int
         'longitude' => 'longitude', 'raio-km' => 'raio_km',
     ];
     $seenOptions = [];
+    $maxInteger = (string) PHP_INT_MAX;
     foreach (array_slice($arguments, 2) as $argument) {
         if (!str_starts_with($argument, '--') || !str_contains($argument, '=')) {
             fwrite(STDERR, "Opção inválida: $argument\n");
@@ -48,7 +49,15 @@ function catalogCli(array $arguments): int
                     fwrite(STDERR, "Valor inteiro inválido: $argument\n");
                     return 2;
                 }
-                $options[$key] = (int) $value;
+                // PHP saturates out-of-range decimal strings when cast to int.
+                $digits = ltrim($value, '0');
+                $length = strlen($digits);
+                if ($length > strlen($maxInteger)
+                    || ($length === strlen($maxInteger) && strcmp($digits, $maxInteger) > 0)) {
+                    fwrite(STDERR, "Valor inteiro fora do intervalo: $name\n");
+                    return 2;
+                }
+                $options[$key] = (int) $digits;
             } elseif (in_array($key, ['latitude', 'longitude', 'raio_km'], true)) {
                 if (!is_numeric($value)) {
                     fwrite(STDERR, "Número inválido: $argument\n");
