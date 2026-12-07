@@ -362,6 +362,31 @@ $tests = [
             unlink($file);
         }
     },
+    'cli rejects integer overflow and preserves exact population bounds' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $input = sampleCatalog();
+            $input['municipios'][0]['populacao'] = PHP_INT_MAX;
+            file_put_contents($file, json_encode($input, JSON_THROW_ON_ERROR));
+            $max = (string) PHP_INT_MAX;
+            foreach (['min-pop', 'max-pop', 'limit', 'offset'] as $option) {
+                [$status, $output, $error] = executeCli([$file, "--$option={$max}0"]);
+                equal(2, $status);
+                equal('', $output);
+                check(str_contains($error, 'fora do intervalo'), 'Limite inteiro não sinalizado');
+            }
+            [$status, $output, $error] = executeCli([
+                $file, "--min-pop=000$max", "--max-pop=$max", '--limit=01', '--offset=000',
+            ]);
+            equal(0, $status);
+            equal('', $error);
+            $result = json_decode($output, true, 32, JSON_THROW_ON_ERROR);
+            equal(1, $result['total']);
+            equal(PHP_INT_MAX, $result['resultados'][0]['populacao']);
+        } finally {
+            unlink($file);
+        }
+    },
     'cli reports errors without tracebacks' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {
