@@ -13,7 +13,8 @@ use Municipios\Catalog;
  */
 function catalogCli(array $arguments): int
 {
-    $usage = "Uso: php catalog.php catalogo.json [--uf=RN] [--termo=Natal] [--sort=nome] [--order=asc] [--limit=50] [--offset=0] [--format=json|csv|geojson|stats]\n";
+    $usage = "Uso: php catalog.php catalogo.json [--uf=RN] [--termo=Natal] [--sort=nome] [--order=asc] [--limit=50] [--offset=0] [--format=json|csv|geojson]\n"
+        . "     php catalog.php catalogo.json --format=stats (catálogo completo, sem filtros)\n";
     if (count($arguments) < 2 || in_array($arguments[1], ['-h', '--help'], true)) {
         fwrite(STDERR, $usage);
         return count($arguments) > 1 ? 0 : 2;
@@ -64,6 +65,10 @@ function catalogCli(array $arguments): int
     }
     if (!in_array($format, ['json', 'csv', 'geojson', 'stats'], true)) {
         fwrite(STDERR, "Formato inválido: $format\n");
+        return 2;
+    }
+    if ($format === 'stats' && $options !== []) {
+        fwrite(STDERR, "O formato stats resume o catálogo completo e não aceita filtros, ordenação ou paginação. Use --format=json para consultar resultados filtrados.\n");
         return 2;
     }
     try {
