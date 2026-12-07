@@ -286,6 +286,26 @@ $tests = [
             unlink($file);
         }
     },
+    'cli never ignores search options when producing full catalog stats' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            file_put_contents($file, json_encode(sampleCatalog(), JSON_THROW_ON_ERROR));
+            foreach ([
+                ['--format=stats', '--uf=RN'],
+                ['--min-pop=100000', '--format=stats'],
+                ['--format=stats', '--limit=1'],
+                ['--format=stats', '--sort=nome'],
+                ['--latitude=-5.79', '--longitude=-35.21', '--raio-km=20', '--format=stats'],
+            ] as $options) {
+                [$status, $out, $error] = executeCli([$file, ...$options]);
+                equal(2, $status);
+                equal('', $out);
+                check(str_contains($error, 'catálogo completo'), 'Escopo das estatísticas não informado');
+            }
+        } finally {
+            unlink($file);
+        }
+    },
     'cli produces csv and geojson' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {

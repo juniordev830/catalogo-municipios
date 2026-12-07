@@ -29,6 +29,8 @@ php catalog.php examples/catalogo.json --format=csv
 php catalog.php examples/catalogo.json --format=geojson
 ```
 
+`--format=stats` resume o catálogo completo. Para evitar totais enganosos, não pode ser combinado com filtros, ordenação ou paginação. Use `--format=json` para obter o total de uma consulta filtrada.
+
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 
 A CLI aceita arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.
