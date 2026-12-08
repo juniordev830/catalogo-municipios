@@ -1,0 +1,68 @@
+<?php
+declare(strict_types=1);
+
+use App\Http\Controllers\CatalogController;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
+
+putenv('CACHE_STORE=array');
+putenv('SESSION_DRIVER=array');
+require __DIR__.'/../vendor/autoload.php';
+$app = require __DIR__.'/../bootstrap/app.php';
+$kernel = $app->make(Kernel::class);
+$kernel->bootstrap();
+set_exception_handler(static function (Throwable $error): void {
+    fwrite(STDERR, $error->getMessage()."\n");
+    exit(1);
+});
+
+function requestStatisticsFixture(Kernel $kernel, string $path, int $status): array
+{
+    $request = Request::create($path, 'GET', [], [], [], ['HTTP_ACCEPT' => 'application/json']);
+    $response = $kernel->handle($request);
+    $kernel->terminate($request, $response);
+    if ($response->getStatusCode() !== $status) {
+        throw new RuntimeException("Status inesperado para $path: ".$response->getStatusCode());
+    }
+    if (!str_starts_with($response->headers->get('Content-Type', ''), 'application/json')) {
+        throw new RuntimeException("A resposta de $path não é JSON");
+    }
+    return json_decode($response->getContent(), true, 64, JSON_THROW_ON_ERROR);
+}
+
+$fixture = tempnam(sys_get_temp_dir(), 'population-test-');
+if ($fixture === false) {
+    throw new RuntimeException('Não foi possível criar o catálogo fictício');
+}
+try {
+    $app->instance(CatalogController::class, new CatalogController($fixture));
+    $app['config']->set('app.debug', true);
+    $data = [
+        'fonte' => 'Catálogo fictício',
+        'atualizado_em' => '2030-01-02',
+        'municipios' => [
+            ['id' => 1, 'nome' => 'Porto Fictício', 'uf' => 'RN', 'populacao' => PHP_INT_MAX - 1],
+            ['id' => 2, 'nome' => 'Serra Fictícia', 'uf' => 'PE', 'populacao' => 1],
+        ],
+    ];
+    file_put_contents($fixture, json_encode($data, JSON_THROW_ON_ERROR));
+    $exact = requestStatisticsFixture($kernel, '/api/municipios/estatisticas', 200);
+    if ($exact['populacao_somada_dos_registros'] !== PHP_INT_MAX) {
+        throw new RuntimeException('O limite exato deve continuar inteiro');
+    }
+
+    $data['municipios'][1]['populacao'] = 2;
+    file_put_contents($fixture, json_encode($data, JSON_THROW_ON_ERROR));
+    $overflow = requestStatisticsFixture($kernel, '/api/municipios/estatisticas', 500);
+    if ($overflow !== ['erro' => 'Não foi possível calcular a população somada do catálogo.']) {
+        throw new RuntimeException('Erro precisa ser estável e não incluir detalhes internos');
+    }
+
+    $list = requestStatisticsFixture($kernel, '/api/municipios?uf=RN', 200);
+    if ($list['total'] !== 1 || $list['resultados'][0]['populacao'] !== PHP_INT_MAX - 1) {
+        throw new RuntimeException('A consulta não depende do total populacional');
+    }
+} finally {
+    unlink($fixture);
+}
+echo "3 cenários HTTP para estatísticas passaram\n";

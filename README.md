@@ -30,6 +30,9 @@ php catalog.php examples/catalogo.json --format=geojson
 ```
 
 `--format=stats` resume o catálogo completo. Para evitar totais enganosos, não pode ser combinado com filtros, ordenação ou paginação. Use `--format=json` para obter o total de uma consulta filtrada.
+Se a soma das populações conhecidas ultrapassar o limite inteiro do PHP,
+`stats` retorna erro em vez de publicar um total aproximado. As consultas
+por município continuam disponíveis.
 
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 

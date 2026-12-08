@@ -14,7 +14,8 @@
   "scripts": {
     "test": [
       "@php tests/smoke.php",
-      "@php tests/regression.php"
+      "@php tests/regression.php",
+      "@php tests/statistics.php"
     ]
   },
   "config": {
