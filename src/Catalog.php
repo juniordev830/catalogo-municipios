@@ -408,6 +408,12 @@ final class Catalog
             'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u',
             'Ç' => 'c', 'ç' => 'c',
         ]);
-        return strtolower($value);
+        $value = strtolower($value);
+        // The same Portuguese marks may also be encoded after the base letter.
+        return preg_replace(
+            '/(?<=[aeiou])[\x{0300}\x{0301}\x{0302}\x{0303}\x{0308}]+|(?<=c)\x{0327}/u',
+            '',
+            $value,
+        ) ?? $value;
     }
 }

@@ -181,6 +181,37 @@ $tests = [
         equal('São Cristóvão', $second['resultados'][0]['nome']);
         equal(array_keys($catalog['municipios'][0]), array_keys($second['resultados'][0]));
     },
+    'matches decomposed Portuguese accents and sorts equivalent names by id' => function (): void {
+        $decomposed = "Sa\u{0303}o Aurora";
+        $data = sampleCatalog(['municipios' => [
+            ['id' => 9, 'nome' => 'São Aurora', 'uf' => 'RN'],
+            ['id' => 2, 'nome' => $decomposed, 'uf' => 'RN', 'latitude' => 0, 'longitude' => 0],
+            ['id' => 1, 'nome' => 'Santa Brisa', 'uf' => 'RN'],
+            ['id' => 6, 'nome' => "Ac\u{0327}u Demonstrativo", 'uf' => 'RN'],
+        ]]);
+        $catalog = Catalog::validate($data);
+        $found = Catalog::search($catalog, ['termo' => 'sao aurora']);
+        equal([2, 9], array_column($found['resultados'], 'id'));
+        equal([2, 9], array_column(
+            Catalog::search($catalog, ['termo' => "SA\u{0303}O"])['resultados'], 'id'));
+        equal([6], array_column(Catalog::search($catalog, ['termo' => 'AÇU'])['resultados'], 'id'));
+        equal($decomposed, $found['resultados'][0]['nome']);
+        equal($decomposed, Catalog::geojson($found)['features'][0]['properties']['nome']);
+
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $original = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            file_put_contents($file, $original);
+            [$status, $output, $error] = executeCli([$file, '--termo=sao aurora']);
+            equal(0, $status);
+            equal('', $error);
+            equal([2, 9], array_column(
+                json_decode($output, true, 32, JSON_THROW_ON_ERROR)['resultados'], 'id'));
+            equal($original, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'sorts descending by population' => function (): void {
         $result = Catalog::search(Catalog::validate(sampleCatalog()), [
             'sort' => 'populacao', 'order' => 'desc',
