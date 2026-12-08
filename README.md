@@ -51,7 +51,7 @@ São opcionais: `populacao` (inteiro não negativo), `latitude` e `longitude` (s
 - Exportação CSV com neutralização de células que poderiam ser interpretadas como fórmulas.
 - Exportação GeoJSON com pontos na ordem correta longitude/latitude, omitindo registros sem coordenadas.
 
-O exemplo usa IDs sintéticos e não representa uma base oficial. Não há consulta ao IBGE, SQLite ou cache conectado ainda. A busca ignora maiúsculas e os acentos comuns em português (por exemplo, `sao goncalo` encontra `São Gonçalo`).
+O exemplo usa IDs sintéticos e não representa uma base oficial. Não há consulta ao IBGE, SQLite ou cache conectado ainda. A busca ignora maiúsculas e os acentos comuns em português (por exemplo, `sao goncalo` encontra `São Gonçalo`). Na CLI moderna, os acentos comuns também são reconhecidos quando o texto contém uma letra seguida de uma marca Unicode. A grafia do catálogo continua intacta; veja os [critérios de busca](docs/specs/busca-acentos-decompostos.md).
 
 A API PHP expõe `Municipios\Catalog::validate()`, `search()`, `statistics()`, `csv()` e `geojson()`.
 
