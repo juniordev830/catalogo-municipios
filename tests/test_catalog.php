@@ -317,6 +317,41 @@ $tests = [
             unlink($file);
         }
     },
+    'cli keeps population totals exact and rejects an oversized sum' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $input = [
+                'fonte' => 'Cenário fictício',
+                'atualizado_em' => '2030-01-02',
+                'municipios' => [
+                    ['id' => 1, 'nome' => 'Porto Fictício', 'uf' => 'RN', 'populacao' => PHP_INT_MAX - 1],
+                    ['id' => 2, 'nome' => 'Serra Fictícia', 'uf' => 'PE', 'populacao' => 1],
+                    ['id' => 3, 'nome' => 'Lagoa Fictícia', 'uf' => 'RN'],
+                ],
+            ];
+            file_put_contents($file, json_encode($input, JSON_THROW_ON_ERROR));
+            [$status, $out, $error] = executeCli([$file, '--format=stats']);
+            equal(0, $status);
+            equal('', $error);
+            $stats = json_decode($out, true, 32, JSON_THROW_ON_ERROR);
+            equal(PHP_INT_MAX, $stats['populacao_somada_dos_registros']);
+            equal(2, $stats['com_populacao']);
+
+            $input['municipios'][1]['populacao'] = 2;
+            file_put_contents($file, json_encode($input, JSON_THROW_ON_ERROR));
+            [$status, $out, $error] = executeCli([$file, '--format=stats']);
+            equal(2, $status);
+            equal('', $out);
+            check(str_contains($error, 'População somada'), 'Deve identificar a contagem que excedeu o limite');
+
+            [$status, $out, $error] = executeCli([$file, '--uf=RN']);
+            equal(0, $status);
+            equal('', $error);
+            equal(2, json_decode($out, true, 32, JSON_THROW_ON_ERROR)['total']);
+        } finally {
+            unlink($file);
+        }
+    },
     'cli never ignores search options when producing full catalog stats' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {
