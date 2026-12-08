@@ -59,10 +59,10 @@ function invalid(callable $callback, string $message = ''): void
     throw new RuntimeException('Entrada inválida foi aceita');
 }
 
-function executeCli(array $args): array
+function executeCli(array $args, string $script = "catalog.php"): array
 {
     $process = proc_open(
-        array_merge([PHP_BINARY, __DIR__ . '/../catalog.php'], $args),
+        array_merge([PHP_BINARY, __DIR__ . '/../' . $script], $args),
         [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
         $pipes
     );
@@ -413,6 +413,43 @@ $tests = [
         } finally {
             unlink($file);
         }
+    },
+    'legacy CLI preserves its output and applies the same 5 MB cap' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog-legacy');
+        $municipality = ['id' => 19, 'nome' => 'Vila Fictícia', 'uf' => 'RN', 'extra' => 'preservado'];
+        $document = json_encode([
+            'fonte' => 'Exemplo fictício', 'atualizado_em' => '2026-12-08',
+            'municipios' => [$municipality],
+        ], JSON_THROW_ON_ERROR);
+        try {
+            file_put_contents($file, $document);
+            [$status, $normal, $error] = executeCli([$file, 'RN', 'vila'], 'main.php');
+            equal(0, $status);
+            equal('', $error);
+            equal([$municipality], json_decode($normal, true, 32, JSON_THROW_ON_ERROR)['resultados']);
+
+            $contents = str_pad("\xEF\xBB\xBF" . $document, 5_000_000, ' ');
+            equal(5_000_000, file_put_contents($file, $contents));
+            [$status, $out, $error] = executeCli([$file, 'RN', 'vila'], 'main.php');
+            equal(0, $status);
+            equal('', $error);
+            equal($normal, $out);
+            equal($contents, file_get_contents($file));
+
+            $contents .= ' ';
+            equal(5_000_001, file_put_contents($file, $contents));
+            [$status, $out, $error] = executeCli([$file, 'RN', 'vila'], 'main.php');
+            equal(2, $status);
+            equal('', $out);
+            check(str_contains($error, '5 MB'), 'Limite não apresentado na CLI legada');
+            equal($contents, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+        [$status, $out, $error] = executeCli([$file, 'RN', 'vila'], 'main.php');
+        equal(2, $status);
+        equal('', $out);
+        check(str_contains($error, 'Falha de leitura'), 'Mensagem legada de arquivo ausente');
     },
     'cli rejects conflicting duplicate filter options' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');

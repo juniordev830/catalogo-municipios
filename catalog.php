@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/src/Catalog.php';
+require_once __DIR__ . '/src/CatalogFile.php';
 
 use Municipios\Catalog;
 
@@ -81,21 +82,7 @@ function catalogCli(array $arguments): int
         return 2;
     }
     try {
-        $file = $arguments[1];
-        if (!is_file($file) || !is_readable($file)) {
-            throw new RuntimeException('Arquivo não encontrado ou ilegível');
-        }
-        $maxCatalogBytes = 5_000_000;
-        $contents = file_get_contents($file, false, null, 0, $maxCatalogBytes + 1);
-        if ($contents === false) {
-            throw new RuntimeException('Falha ao ler catálogo');
-        }
-        if (strlen($contents) > $maxCatalogBytes) {
-            throw new InvalidArgumentException('Catálogo JSON excede 5 MB');
-        }
-        if (str_starts_with($contents, "\xEF\xBB\xBF")) {
-            $contents = substr($contents, 3);
-        }
+        $contents = \Municipios\CatalogFile::read($arguments[1]);
         $input = json_decode($contents, true, 64, JSON_THROW_ON_ERROR);
         if (!is_array($input)) {
             throw new InvalidArgumentException('JSON deve conter um objeto');
