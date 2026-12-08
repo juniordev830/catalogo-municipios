@@ -32,6 +32,10 @@ Copie `.env.example` para `.env` somente em instalação nova. Não versione ess
 Exemplo: `curl 'http://127.0.0.1:8000/api/municipios?uf=RN&limit=1&offset=0'`.
 
 
+Quando o catálogo do servidor não permite representar a população somada
+como inteiro, `/api/municipios/estatisticas` retorna HTTP 500 com um erro
+JSON sem detalhes internos. As consultas por município não dependem da soma.
+
 ## Arquitetura e limites
 
 `bootstrap/app.php` registra rotas, respostas JSON de erro e limite de 60 chamadas por minuto por IP. Respostas 429 incluem `Retry-After`. `config/filesystems.php` desativa rotas de upload/download desnecessárias. As rotas desta API não usam Eloquent, sessões, filas, banco ou armazenamento de uploads, pois essas funções não são necessárias ao escopo. As classes do domínio são reutilizadas por autoload do Composer, sem copiar regras.

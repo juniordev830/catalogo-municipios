@@ -8,3 +8,6 @@ Somar valores inteiros no PHP não deve promover o total para ponto flutuante.
   `--format=stats`, o código é 2 e stdout continua vazio.
 - O catálogo em si continua válido: consultas por município e outras
   exportações não dependem da soma. População ausente continua ignorada.
+- No Laravel, o catálogo pertence ao servidor. Se a soma excede o limite,
+  a rota de estatísticas retorna HTTP 500 com JSON de erro estável, sem detalhes
+  internos. A rota de consulta continua respondendo normalmente.

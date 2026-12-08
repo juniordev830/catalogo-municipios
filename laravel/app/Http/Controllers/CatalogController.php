@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CatalogRequest;
 use Municipios\Catalog;
+use Municipios\PopulationTotalOverflow;
 
 final class CatalogController
 {
+    public function __construct(private readonly ?string $catalogFile = null) {}
+
     private function catalog(): array
     {
-        return Catalog::validate(json_decode(file_get_contents(base_path('../examples/catalogo.json')), true, 64, JSON_THROW_ON_ERROR));
+        $file = $this->catalogFile ?? base_path('../examples/catalogo.json');
+        return Catalog::validate(json_decode(file_get_contents($file), true, 64, JSON_THROW_ON_ERROR));
     }
 
     public function index(CatalogRequest $request)
@@ -38,5 +42,12 @@ final class CatalogController
         }
     }
 
-    public function statistics() { return response()->json(Catalog::statistics($this->catalog())); }
+    public function statistics()
+    {
+        try {
+            return response()->json(Catalog::statistics($this->catalog()));
+        } catch (PopulationTotalOverflow) {
+            return response()->json(['erro' => 'Não foi possível calcular a população somada do catálogo.'], 500);
+        }
+    }
 }

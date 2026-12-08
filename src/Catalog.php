@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Municipios;
 
+require_once __DIR__ . '/PopulationTotalOverflow.php';
+
 /**
  * Validates local catalog data and searches it without network requests.
  * Geographic calculations are approximate (great-circle distance).
@@ -209,7 +211,7 @@ final class Catalog
             $population = $city['populacao'];
             if ($population !== null) {
                 if ($population > PHP_INT_MAX - $populationTotal) {
-                    throw new \InvalidArgumentException('População somada excede o limite inteiro deste PHP');
+                    throw new PopulationTotalOverflow('População somada excede o limite inteiro deste PHP');
                 }
                 $withPopulation++;
                 $populationTotal += $population;
