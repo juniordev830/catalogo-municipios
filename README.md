@@ -34,6 +34,12 @@ Se a soma das populações conhecidas ultrapassar o limite inteiro do PHP,
 `stats` retorna erro em vez de publicar um total aproximado. As consultas
 por município continuam disponíveis.
 
+Se o catálogo já contém a coluna `codigo_ibge`, use
+`php catalog.php catalogo.json --codigo-ibge=2408102` para buscar pelo código
+exato de sete dígitos. O filtro pode ser combinado com UF, população e raio.
+Se o código não existir no catálogo, o resultado fica vazio. O filtro não
+valida o código junto ao IBGE nem atualiza a base.
+
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 
 As duas CLIs aceitam arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.

@@ -96,6 +96,10 @@ final class Catalog
         } else {
             $uf = null;
         }
+        $ibge = $options['codigo_ibge'] ?? null;
+        if ($ibge !== null && (!is_string($ibge) || !preg_match('/^\d{7}$/D', $ibge))) {
+            throw new \InvalidArgumentException('codigo_ibge deve ter 7 dígitos');
+        }
         $term = $options['termo'] ?? '';
         if (!is_string($term) || strlen($term) > 200) {
             throw new \InvalidArgumentException('termo inválido');
@@ -125,6 +129,9 @@ final class Catalog
         $sortValues = [];
         foreach ($catalog['municipios'] as $city) {
             if ($uf !== null && $city['uf'] !== $uf) {
+                continue;
+            }
+            if ($ibge !== null && $city['codigo_ibge'] !== $ibge) {
                 continue;
             }
             $normalizedName = null;
