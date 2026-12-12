@@ -451,6 +451,44 @@ $tests = [
         equal('', $out);
         check(str_contains($error, 'Falha de leitura'), 'Mensagem legada de arquivo ausente');
     },
+    'matches only the exact IBGE code and composes with other filters' => function (): void {
+        $catalog = Catalog::validate(sampleCatalog());
+        $exact = Catalog::search($catalog, ['codigo_ibge' => '2408102']);
+        equal([1], array_column($exact['resultados'], 'id'));
+        equal(0, Catalog::search($catalog, ['codigo_ibge' => '2408102', 'uf' => 'PE'])['total']);
+        equal(0, Catalog::search($catalog, ['codigo_ibge' => '9999999'])['total']);
+        invalid(fn () => Catalog::search($catalog, ['codigo_ibge' => 2408102]), 'codigo_ibge');
+    },
+    'cli filters JSON and GeoJSON by exact IBGE code without rewriting input' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $original = json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+            file_put_contents($file, $original);
+            [$status, $out, $error] = executeCli([$file, '--codigo-ibge=2412005', '--uf=RN']);
+            equal(0, $status, $error);
+            equal('', $error);
+            $result = json_decode($out, true, 32, JSON_THROW_ON_ERROR);
+            equal(1, $result['total']);
+            equal([2], array_column($result['resultados'], 'id'));
+            [$status, $out, $error] = executeCli([$file, '--codigo-ibge=2412005', '--format=geojson']);
+            equal(0, $status, $error);
+            equal([2], array_column(json_decode($out, true, 32, JSON_THROW_ON_ERROR)['features'], 'id'));
+
+            foreach (['240810', '24081020', 'abcdefg', '', "2408102\n"] as $invalid) {
+                [$status, $out, $error] = executeCli([$file, "--codigo-ibge=$invalid"]);
+                equal(2, $status);
+                equal('', $out);
+                check(str_contains($error, '7 dígitos'), 'Código inválido não sinalizado');
+            }
+            [$status, $out, $error] = executeCli([$file, '--codigo-ibge=2412005', '--format=stats']);
+            equal(2, $status);
+            equal('', $out);
+            check(str_contains($error, 'catálogo completo'), 'Estatística não pode aceitar filtro');
+            equal($original, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'cli rejects conflicting duplicate filter options' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {
