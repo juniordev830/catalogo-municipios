@@ -47,6 +47,12 @@ inclusive quando uma delas for zero. O filtro se combina com os demais e é
 aplicado antes da paginação. Para inspecionar registros sem coordenadas, use JSON
 ou CSV: GeoJSON e consultas por raio continuam excluindo esses registros.
 
+Para localizar dados populacionais a completar, use
+`php catalog.php examples/catalogo.json --uf=RN --populacao=ausente --format=csv`.
+`--populacao=presente` seleciona os registros com população informada, inclusive zero.
+O filtro ocorre antes da paginação; combinar `ausente` com `--min-pop` ou
+`--max-pop` não retorna registros, pois valores desconhecidos não satisfazem limites numéricos.
+
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 
 As duas CLIs aceitam arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.

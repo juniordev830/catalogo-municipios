@@ -154,6 +154,43 @@ $tests = [
         equal(2, $result['total']);
         equal(['Natal', 'São Gonçalo do Amarante'], array_column($result['resultados'], 'nome'));
     },
+    'filters known and unknown populations before pagination' => function (): void {
+        $input = sampleCatalog();
+        $input['municipios'][] = ['id' => 5, 'nome' => 'Vila sintética', 'uf' => 'RN', 'populacao' => 0];
+        $catalog = Catalog::validate($input);
+        $known = Catalog::search($catalog, [
+            'populacao' => 'presente', 'uf' => 'RN', 'sort' => 'id', 'offset' => 2, 'limit' => 1,
+        ]);
+        equal(3, $known['total']);
+        equal([5], array_column($known['resultados'], 'id'));
+        $missing = Catalog::search($catalog, ['populacao' => 'ausente', 'uf' => 'RN']);
+        equal([4], array_column($missing['resultados'], 'id'));
+        $zero = Catalog::search($catalog, ['populacao' => 'presente', 'max_pop' => 0]);
+        equal([5], array_column($zero['resultados'], 'id'));
+        equal(0, Catalog::search($catalog, ['populacao' => 'ausente', 'min_pop' => 0])['total']);
+        foreach (['', false, 'desconhecida'] as $mode) {
+            invalid(fn () => Catalog::search($catalog, ['populacao' => $mode]), 'populacao');
+        }
+    },
+    'cli exports missing population and preserves source' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'municipios_');
+        $contents = json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+        try {
+            file_put_contents($file, $contents);
+            [$status, $out, $error] = executeCli([$file, '--populacao=ausente', '--uf=RN', '--format=csv']);
+            equal(0, $status, $error);
+            check(str_contains($out, 'Mossoró') && !str_contains($out, 'Natal'), 'Apenas Mossoró está sem população');
+            equal($contents, file_get_contents($file));
+            foreach ([['--populacao=invalida'], ['--populacao=ausente', '--format=stats']] as $options) {
+                [$status, $out, $error] = executeCli([$file, ...$options]);
+                equal(2, $status);
+                equal('', $out);
+                check($error !== '', 'O erro deve ser explicado');
+            }
+        } finally {
+            unlink($file);
+        }
+    },
     'filters missing and present coordinates before pagination' => function (): void {
         $input = sampleCatalog();
         $input['municipios'][] = [
