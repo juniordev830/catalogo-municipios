@@ -53,6 +53,15 @@ Para localizar dados populacionais a completar, use
 O filtro ocorre antes da paginação; combinar `ausente` com `--min-pop` ou
 `--max-pop` não retorna registros, pois valores desconhecidos não satisfazem limites numéricos.
 
+Para exportar os pontos dentro da área visível de um mapa, use
+`php catalog.php catalogo-com-coordenadas.json --bbox=-36,-6,-35,-5 --format=geojson`.
+A ordem é longitude oeste, latitude sul, longitude leste, latitude norte,
+em graus decimais com ponto. Os limites são inclusivos e registros sem
+coordenadas ficam de fora. A opção pode ser combinada com os demais filtros e
+é aplicada antes da paginação. Use uma caixa com oeste menor ou igual a leste;
+não há travessia do antimeridiano. Também funciona em JSON e CSV. O arquivo
+de exemplo do repositório não tem coordenadas.
+
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 
 As duas CLIs aceitam arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.
