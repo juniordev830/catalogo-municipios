@@ -560,6 +560,54 @@ $tests = [
             unlink($file);
         }
     },
+    'bounding box applies inclusive coordinates before pagination' => function (): void {
+        $catalog = Catalog::validate(sampleCatalog());
+        $box = '-35.329,-5.7945,-35.211,-5.793';
+        $first = Catalog::search($catalog, ['bbox' => $box, 'uf' => 'RN', 'sort' => 'id', 'limit' => 1]);
+        equal(2, $first['total']);
+        equal(['RN' => 2], $first['quantidade_por_uf']);
+        equal(1, $first['paginacao']['proximo_offset']);
+        equal([1], array_column($first['resultados'], 'id'));
+        $second = Catalog::search($catalog, ['bbox' => $box, 'sort' => 'id', 'offset' => 1]);
+        equal([2], array_column($second['resultados'], 'id'));
+        equal(0, Catalog::search($catalog, ['bbox' => $box, 'coordenadas' => 'ausentes'])['total']);
+        equal(1, Catalog::search($catalog, ['bbox' => '-35.211,-5.7945,-35.211,-5.7945'])['total']);
+        $radius = Catalog::search($catalog, [
+            'bbox' => $box, 'latitude' => -5.7945, 'longitude' => -35.211, 'raio_km' => 1,
+        ]);
+        equal([1], array_column($radius['resultados'], 'id'));
+    },
+    'CLI exports a geographic box and rejects malformed bounds' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $contents = json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+            file_put_contents($file, $contents);
+            $box = '--bbox=-35.329,-5.7945,-35.211,-5.793';
+            [$status, $out, $error] = executeCli([$file, $box, '--format=geojson', '--sort=id', '--offset=1']);
+            equal(0, $status, $error);
+            equal('', $error);
+            equal([2], array_column(json_decode($out, true, 32, JSON_THROW_ON_ERROR)['features'], 'id'));
+
+            [$status, $out, $error] = executeCli([$file, $box, '--format=csv', '--codigo-ibge=2408102']);
+            equal(0, $status, $error);
+            check(str_contains($out, 'Natal'), 'Natal está na área');
+            check(!str_contains($out, 'Recife'), 'Recife está fora da área');
+            foreach (['', '-35,-5,-34', '-35,nan,-34,0', '0,0,181,1', '0,-91,1,0',
+                '-34,-6,-35,-4', '-36,-4,-34,-6', '0,0,1e400,1'] as $malformed) {
+                [$status, $out, $error] = executeCli([$file, "--bbox=$malformed"]);
+                equal(2, $status);
+                equal('', $out);
+                check(str_contains($error, 'bbox'), 'Retângulo inválido não sinalizado');
+            }
+            [$status, $out, $error] = executeCli([$file, $box, '--format=stats']);
+            equal(2, $status);
+            equal('', $out);
+            check(str_contains($error, 'catálogo completo'), 'Estatística não pode aceitar bbox');
+            equal($contents, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'cli rejects conflicting duplicate filter options' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {

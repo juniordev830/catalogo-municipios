@@ -128,6 +128,7 @@ final class Catalog
         }
         $limit = self::boundedInt($options['limit'] ?? 50, 'limit', 1, 1000);
         $offset = self::boundedInt($options['offset'] ?? 0, 'offset', 0, 1000000);
+        $box = self::boundingBox($options['bbox'] ?? null);
         $origin = self::origin($options);
         if ($sort === 'distancia' && $origin === null) {
             throw new \InvalidArgumentException('sort=distancia requer latitude, longitude e raio_km');
@@ -144,6 +145,13 @@ final class Catalog
             }
             // Validated catalogs always have both coordinates or neither.
             if ($coordinates !== null && ($city['latitude'] !== null) !== ($coordinates === 'presentes')) {
+                continue;
+            }
+            if ($box !== null && (
+                $city['longitude'] === null || $city['latitude'] === null
+                || $city['longitude'] < $box[0] || $city['longitude'] > $box[2]
+                || $city['latitude'] < $box[1] || $city['latitude'] > $box[3]
+            )) {
                 continue;
             }
             if ($populationPresence !== null && ($city['populacao'] !== null) !== ($populationPresence === 'presente')) {
@@ -321,6 +329,25 @@ final class Catalog
     private static function safeCsv(string $value): string
     {
         return preg_match('/^[\s\x00-\x1F]*[=+@\-]/u', $value) === 1 ? "'" . $value : $value;
+    }
+
+    /** @return ?array{float,float,float,float} */
+    private static function boundingBox(mixed $value): ?array
+    {
+        if ($value === null) {
+            return null;
+        }
+        $parts = is_string($value) && strlen($value) <= 150 ? explode(',', $value, 5) : [];
+        if (count($parts) !== 4 || count(array_filter($parts, 'is_numeric')) !== 4) {
+            throw new \InvalidArgumentException('bbox deve conter OESTE,SUL,LESTE,NORTE em graus');
+        }
+        [$west, $south, $east, $north] = array_map('floatval', $parts);
+        if (!is_finite($west) || !is_finite($south) || !is_finite($east) || !is_finite($north)
+            || $west < -180 || $west > $east || $east > 180
+            || $south < -90 || $south > $north || $north > 90) {
+            throw new \InvalidArgumentException('Limites inválidos para bbox: oeste ≤ leste e sul ≤ norte');
+        }
+        return [$west, $south, $east, $north];
     }
 
     private static function origin(array $options): ?array
