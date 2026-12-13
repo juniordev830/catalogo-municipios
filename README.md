@@ -40,6 +40,13 @@ exato de sete dígitos. O filtro pode ser combinado com UF, população e raio.
 Se o código não existir no catálogo, o resultado fica vazio. O filtro não
 valida o código junto ao IBGE nem atualiza a base.
 
+Para localizar municípios com o código IBGE ainda não informado, use
+`php catalog.php catalogo.json --uf=RN --ibge=ausente --format=csv`.
+Use `--ibge=presente` para selecionar apenas registros com código informado.
+O filtro se combina com UF e os demais filtros e é aplicado antes da paginação.
+Combiná-lo como `ausente` com um `--codigo-ibge` exato não retorna registros.
+A opção não consulta o IBGE nem pode ser combinada com `--format=stats`.
+
 Para identificar registros que precisam de correção antes de montar um mapa,
 use `php catalog.php examples/catalogo.json --uf=RN --coordenadas=ausentes --format=csv`.
 Use `--coordenadas=presentes` para obter só os registros com latitude e longitude,

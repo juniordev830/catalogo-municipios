@@ -100,6 +100,10 @@ final class Catalog
         if ($ibge !== null && (!is_string($ibge) || !preg_match('/^\d{7}$/D', $ibge))) {
             throw new \InvalidArgumentException('codigo_ibge deve ter 7 dígitos');
         }
+        $ibgePresence = $options['ibge'] ?? null;
+        if ($ibgePresence !== null && !in_array($ibgePresence, ['presente', 'ausente'], true)) {
+            throw new \InvalidArgumentException('ibge deve ser presente ou ausente');
+        }
         $coordinates = $options['coordenadas'] ?? null;
         if ($coordinates !== null && !in_array($coordinates, ['presentes', 'ausentes'], true)) {
             throw new \InvalidArgumentException('coordenadas deve ser presentes ou ausentes');
@@ -141,6 +145,9 @@ final class Catalog
                 continue;
             }
             if ($ibge !== null && $city['codigo_ibge'] !== $ibge) {
+                continue;
+            }
+            if ($ibgePresence !== null && ($city['codigo_ibge'] !== null) !== ($ibgePresence === 'presente')) {
                 continue;
             }
             // Validated catalogs always have both coordinates or neither.
