@@ -40,6 +40,13 @@ exato de sete dígitos. O filtro pode ser combinado com UF, população e raio.
 Se o código não existir no catálogo, o resultado fica vazio. O filtro não
 valida o código junto ao IBGE nem atualiza a base.
 
+Para identificar registros que precisam de correção antes de montar um mapa,
+use `php catalog.php examples/catalogo.json --uf=RN --coordenadas=ausentes --format=csv`.
+Use `--coordenadas=presentes` para obter só os registros com latitude e longitude,
+inclusive quando uma delas for zero. O filtro se combina com os demais e é
+aplicado antes da paginação. Para inspecionar registros sem coordenadas, use JSON
+ou CSV: GeoJSON e consultas por raio continuam excluindo esses registros.
+
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 
 As duas CLIs aceitam arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.
