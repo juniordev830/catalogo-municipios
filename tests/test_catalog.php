@@ -154,6 +154,40 @@ $tests = [
         equal(2, $result['total']);
         equal(['Natal', 'São Gonçalo do Amarante'], array_column($result['resultados'], 'nome'));
     },
+    'filters missing and present coordinates before pagination' => function (): void {
+        $input = sampleCatalog();
+        $input['municipios'][] = [
+            'id' => 5, 'nome' => 'Marco sintético', 'uf' => 'RN',
+            'latitude' => 0, 'longitude' => 0,
+        ];
+        $catalog = Catalog::validate($input);
+        $present = Catalog::search($catalog, [
+            'coordenadas' => 'presentes', 'uf' => 'RN', 'sort' => 'id', 'offset' => 2, 'limit' => 1,
+        ]);
+        equal(3, $present['total']);
+        equal([5], array_column($present['resultados'], 'id'));
+        $missing = Catalog::search($catalog, ['coordenadas' => 'ausentes', 'uf' => 'RN']);
+        equal([4], array_column($missing['resultados'], 'id'));
+        invalid(fn () => Catalog::search($catalog, ['coordenadas' => '']), 'coordenadas');
+        invalid(fn () => Catalog::search($catalog, ['coordenadas' => false]), 'coordenadas');
+    },
+    'cli exports municipalities missing coordinates without editing the catalog' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'municipios_');
+        $contents = json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+        try {
+            file_put_contents($file, $contents);
+            [$status, $out, $error] = executeCli([$file, '--coordenadas=ausentes', '--uf=RN', '--format=csv']);
+            equal(0, $status, $error);
+            check(str_contains($out, 'Mossoró') && !str_contains($out, 'Natal'), 'Apenas Mossoró está sem coordenadas');
+            equal($contents, file_get_contents($file));
+            [$status, $out, $error] = executeCli([$file, '--coordenadas=invalido']);
+            equal(2, $status);
+            equal('', $out);
+            check(str_contains($error, 'coordenadas'), 'Erro deve indicar o filtro');
+        } finally {
+            unlink($file);
+        }
+    },
     'paginates deterministically' => function (): void {
         $catalog = Catalog::validate(sampleCatalog());
         $first = Catalog::search($catalog, ['limit' => 2]);
