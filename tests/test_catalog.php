@@ -154,6 +154,59 @@ $tests = [
         equal(2, $result['total']);
         equal(['Natal', 'São Gonçalo do Amarante'], array_column($result['resultados'], 'nome'));
     },
+    'filters present and missing IBGE codes before pagination' => function (): void {
+        $input = sampleCatalog();
+        $input['municipios'][2]['codigo_ibge'] = null;
+        $input['municipios'][] = [
+            'id' => 5, 'nome' => 'Município sintético', 'uf' => 'RN', 'codigo_ibge' => '0000001',
+        ];
+        $catalog = Catalog::validate($input);
+        $known = Catalog::search($catalog, [
+            'ibge' => 'presente', 'uf' => 'RN', 'sort' => 'id', 'offset' => 2, 'limit' => 1,
+        ]);
+        equal(3, $known['total']);
+        equal([5], array_column($known['resultados'], 'id'));
+        equal([4], array_column(Catalog::search($catalog, [
+            'ibge' => 'ausente', 'uf' => 'RN', 'coordenadas' => 'ausentes', 'populacao' => 'ausente',
+        ])['resultados'], 'id'));
+        equal([3], array_column(Catalog::search($catalog, [
+            'ibge' => 'ausente', 'uf' => 'PE', 'populacao' => 'presente',
+        ])['resultados'], 'id'));
+        foreach (['presente' => 1, 'ausente' => 0] as $mode => $total) {
+            equal($total, Catalog::search($catalog, [
+                'ibge' => $mode, 'codigo_ibge' => '2408102',
+            ])['total']);
+        }
+        foreach (['', false, 'inválido'] as $mode) {
+            invalid(fn () => Catalog::search($catalog, ['ibge' => $mode]), 'ibge');
+        }
+    },
+    'cli exports missing IBGE codes without modifying source' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'municipios_');
+        $contents = json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+        try {
+            file_put_contents($file, $contents);
+            [$status, $out, $error] = executeCli([$file, '--ibge=ausente', '--uf=RN', '--format=csv']);
+            equal(0, $status, $error);
+            check(str_contains($out, 'Mossoró') && !str_contains($out, 'Natal'), 'Apenas Mossoró está sem código');
+            [$status, $out, $error] = executeCli([$file, '--ibge=presente', '--codigo-ibge=2408102']);
+            equal(0, $status, $error);
+            equal([1], array_column(json_decode($out, true, 64, JSON_THROW_ON_ERROR)['resultados'], 'id'));
+            foreach ([
+                [['--ibge=invalido'], 'ibge'],
+                [['--ibge=ausente', '--format=stats'], 'stats'],
+                [['--ibge=presente', '--ibge=ausente'], 'repetida'],
+            ] as [$options, $message]) {
+                [$status, $out, $error] = executeCli([$file, ...$options]);
+                equal(2, $status);
+                equal('', $out);
+                check(str_contains($error, $message), 'O erro deve identificar a opção incompatível');
+            }
+            equal($contents, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'filters known and unknown populations before pagination' => function (): void {
         $input = sampleCatalog();
         $input['municipios'][] = ['id' => 5, 'nome' => 'Vila sintética', 'uf' => 'RN', 'populacao' => 0];
