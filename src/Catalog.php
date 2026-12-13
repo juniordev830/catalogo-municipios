@@ -104,6 +104,10 @@ final class Catalog
         if ($coordinates !== null && !in_array($coordinates, ['presentes', 'ausentes'], true)) {
             throw new \InvalidArgumentException('coordenadas deve ser presentes ou ausentes');
         }
+        $populationPresence = $options['populacao'] ?? null;
+        if ($populationPresence !== null && !in_array($populationPresence, ['presente', 'ausente'], true)) {
+            throw new \InvalidArgumentException('populacao deve ser presente ou ausente');
+        }
         $term = $options['termo'] ?? '';
         if (!is_string($term) || strlen($term) > 200) {
             throw new \InvalidArgumentException('termo inválido');
@@ -140,6 +144,9 @@ final class Catalog
             }
             // Validated catalogs always have both coordinates or neither.
             if ($coordinates !== null && ($city['latitude'] !== null) !== ($coordinates === 'presentes')) {
+                continue;
+            }
+            if ($populationPresence !== null && ($city['populacao'] !== null) !== ($populationPresence === 'presente')) {
                 continue;
             }
             $normalizedName = null;
