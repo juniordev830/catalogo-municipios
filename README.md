@@ -69,6 +69,11 @@ coordenadas ficam de fora. A opção pode ser combinada com os demais filtros e
 não há travessia do antimeridiano. Também funciona em JSON e CSV. O arquivo
 de exemplo do repositório não tem coordenadas.
 
+Para contar os municípios de uma consulta sem listar os registros, use
+`php catalog.php examples/catalogo.json --coordenadas=presentes --format=contagem`.
+O JSON inclui apenas `total` e `quantidade_por_uf`, calculados antes de aplicar
+`--limit` e `--offset`. Para as estatísticas do catálogo inteiro, use `--format=stats`.
+
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 
 As duas CLIs aceitam arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.

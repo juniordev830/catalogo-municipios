@@ -661,6 +661,29 @@ $tests = [
             unlink($file);
         }
     },
+    'CLI counts filtered municipalities by state without listing records' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $contents = json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+            file_put_contents($file, $contents);
+            [$status, $out, $error] = executeCli([$file, '--coordenadas=presentes',
+                '--format=contagem', '--offset=9', '--limit=1']);
+            equal(0, $status, $error);
+            equal('', $error);
+            equal(['total' => 3, 'quantidade_por_uf' => ['PE' => 1, 'RN' => 2]],
+                json_decode($out, true, 32, JSON_THROW_ON_ERROR));
+            [$status, $out, $error] = executeCli([$file, '--uf=AC', '--format=contagem']);
+            equal(0, $status, $error);
+            equal('', $error);
+            equal(['total' => 0, 'quantidade_por_uf' => []], json_decode($out, true, 32, JSON_THROW_ON_ERROR));
+            [$status, $out] = executeCli([$file, '--uf=invalida', '--format=contagem']);
+            equal(2, $status);
+            equal('', $out);
+            equal($contents, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'cli rejects conflicting duplicate filter options' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {
