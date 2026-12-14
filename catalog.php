@@ -92,6 +92,10 @@ function catalogCli(array $arguments): int
         if ($format === 'stats') {
             $output = Catalog::statistics($catalog);
         } else {
+            if ($format === 'geojson') {
+                // Page the features that can actually be emitted.
+                $options['coordenadas'] ??= 'presentes';
+            }
             $search = Catalog::search($catalog, $options);
             $output = match ($format) {
                 'csv' => Catalog::csv($search),
