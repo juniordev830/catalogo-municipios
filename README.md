@@ -53,6 +53,9 @@ Use `--coordenadas=presentes` para obter só os registros com latitude e longitu
 inclusive quando uma delas for zero. O filtro se combina com os demais e é
 aplicado antes da paginação. Para inspecionar registros sem coordenadas, use JSON
 ou CSV: GeoJSON e consultas por raio continuam excluindo esses registros.
+Na CLI, GeoJSON pagina apenas os municípios que podem virar pontos, a menos
+que você peça explicitamente `--coordenadas=ausentes` (nenhum ponto é emitido).
+Assim, registros sem localização não consomem vagas na página GeoJSON padrão.
 
 Para localizar dados populacionais a completar, use
 `php catalog.php examples/catalogo.json --uf=RN --populacao=ausente --format=csv`.

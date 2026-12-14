@@ -496,6 +496,32 @@ $tests = [
             unlink($file);
         }
     },
+    'CLI GeoJSON paginates mappable municipalities by default' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $catalog = sampleCatalog();
+            $catalog['municipios'][0]['latitude'] = null;
+            $catalog['municipios'][0]['longitude'] = null;
+            $contents = json_encode($catalog, JSON_THROW_ON_ERROR);
+            file_put_contents($file, $contents);
+            foreach ([0 => [2], 1 => [3], 2 => []] as $offset => $expected) {
+                [$status, $out, $error] = executeCli([
+                    $file, '--format=geojson', '--sort=id', '--limit=1', "--offset=$offset",
+                ]);
+                equal(0, $status, $error);
+                equal($expected, array_column(json_decode($out, true, 32, JSON_THROW_ON_ERROR)['features'], 'id'));
+            }
+            [$status, $out, $error] = executeCli([$file, '--format=geojson', '--coordenadas=ausentes']);
+            equal(0, $status, $error);
+            equal([], json_decode($out, true, 32, JSON_THROW_ON_ERROR)['features']);
+            [$status, $out, $error] = executeCli([$file, '--sort=id', '--limit=1']);
+            equal(0, $status, $error);
+            equal([1], array_column(json_decode($out, true, 32, JSON_THROW_ON_ERROR)['resultados'], 'id'));
+            equal($contents, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'cli produces csv and geojson' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {
