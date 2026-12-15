@@ -1,0 +1,8 @@
+{
+  "fonte": "Fixture sintética para testar raio e GeoJSON; coordenadas fictícias",
+  "atualizado_em": "2026-12-15",
+  "municipios": [
+    {"id": 1, "nome": "Ponto fictício A", "uf": "RN", "latitude": -5.79, "longitude": -35.21},
+    {"id": 2, "nome": "Ponto fictício B", "uf": "RN", "latitude": -6.79, "longitude": -35.21}
+  ]
+}
