@@ -63,6 +63,13 @@ Para localizar dados populacionais a completar, use
 O filtro ocorre antes da paginação; combinar `ausente` com `--min-pop` ou
 `--max-pop` não retorna registros, pois valores desconhecidos não satisfazem limites numéricos.
 
+Para encontrar registros que precisam de preenchimento, use
+`--cadastro=incompleto` para selecionar municípios sem código IBGE, população
+ou coordenadas. `--cadastro=completo` exige os três; população e coordenadas
+iguais a zero contam como informadas. O filtro se combina com os demais
+antes da paginação e não verifica se os dados são oficiais. Use JSON ou CSV
+para incluir registros sem coordenadas ou `--format=contagem` para só contá-los.
+
 Para exportar os pontos dentro da área visível de um mapa, use
 `php catalog.php catalogo-com-coordenadas.json --bbox=-36,-6,-35,-5 --format=geojson`.
 A ordem é longitude oeste, latitude sul, longitude leste, latitude norte,

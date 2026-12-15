@@ -112,6 +112,10 @@ final class Catalog
         if ($populationPresence !== null && !in_array($populationPresence, ['presente', 'ausente'], true)) {
             throw new \InvalidArgumentException('populacao deve ser presente ou ausente');
         }
+        $completeness = $options['cadastro'] ?? null;
+        if ($completeness !== null && !in_array($completeness, ['completo', 'incompleto'], true)) {
+            throw new \InvalidArgumentException('cadastro deve ser completo ou incompleto');
+        }
         $term = $options['termo'] ?? '';
         if (!is_string($term) || strlen($term) > 200) {
             throw new \InvalidArgumentException('termo inválido');
@@ -163,6 +167,13 @@ final class Catalog
             }
             if ($populationPresence !== null && ($city['populacao'] !== null) !== ($populationPresence === 'presente')) {
                 continue;
+            }
+            if ($completeness !== null) {
+                $complete = $city['codigo_ibge'] !== null && $city['latitude'] !== null
+                    && $city['populacao'] !== null;
+                if ($complete !== ($completeness === 'completo')) {
+                    continue;
+                }
             }
             $normalizedName = null;
             if ($term !== '') {
