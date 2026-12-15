@@ -14,7 +14,7 @@ use Municipios\Catalog;
  */
 function catalogCli(array $arguments): int
 {
-    $usage = "Uso: php catalog.php catalogo.json [--uf=RN] [--termo=Natal] [--codigo-ibge=2408102] [--ibge=presente|ausente] [--coordenadas=presentes|ausentes] [--populacao=presente|ausente] [--cadastro=completo|incompleto] [--bbox=OESTE,SUL,LESTE,NORTE] [--sort=nome] [--order=asc] [--limit=50] [--offset=0] [--format=json|csv|geojson|contagem]\n"
+    $usage = "Uso: php catalog.php catalogo.json [--uf=RN|--ufs=RN,PB] [--termo=Natal] [--codigo-ibge=2408102] [--ibge=presente|ausente] [--coordenadas=presentes|ausentes] [--populacao=presente|ausente] [--cadastro=completo|incompleto] [--bbox=OESTE,SUL,LESTE,NORTE] [--sort=nome] [--order=asc] [--limit=50] [--offset=0] [--format=json|csv|geojson|contagem]\n"
         . "     php catalog.php catalogo.json --format=stats (catálogo completo, sem filtros)\n";
     if (count($arguments) < 2 || in_array($arguments[1], ['-h', '--help'], true)) {
         fwrite(STDERR, $usage);
@@ -23,7 +23,7 @@ function catalogCli(array $arguments): int
     $options = [];
     $format = 'json';
     $names = [
-        'uf' => 'uf', 'termo' => 'termo', 'sort' => 'sort', 'order' => 'order',
+        'uf' => 'uf', 'ufs' => 'ufs', 'termo' => 'termo', 'sort' => 'sort', 'order' => 'order',
         'codigo-ibge' => 'codigo_ibge', 'ibge' => 'ibge', 'coordenadas' => 'coordenadas',
         'populacao' => 'populacao', 'cadastro' => 'cadastro', 'bbox' => 'bbox', 'limit' => 'limit', 'offset' => 'offset', 'min-pop' => 'min_pop',
         'max-pop' => 'max_pop', 'latitude' => 'latitude',
