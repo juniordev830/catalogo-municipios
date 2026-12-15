@@ -96,6 +96,19 @@ final class Catalog
         } else {
             $uf = null;
         }
+        $ufs = null;
+        if (array_key_exists('ufs', $options)) {
+            if (array_key_exists('uf', $options)) {
+                throw new \InvalidArgumentException('Use --uf ou --ufs, não ambos.');
+            }
+            if (!is_string($options['ufs']) || strlen($options['ufs']) > 134) {
+                throw new \InvalidArgumentException('Informe uma lista de UFs separadas por vírgula.');
+            }
+            $ufs = [];
+            foreach (explode(',', $options['ufs']) as $state) {
+                $ufs[self::state($state)] = true;
+            }
+        }
         $ibge = $options['codigo_ibge'] ?? null;
         if ($ibge !== null && (!is_string($ibge) || !preg_match('/^\d{7}$/D', $ibge))) {
             throw new \InvalidArgumentException('codigo_ibge deve ter 7 dígitos');
@@ -145,7 +158,8 @@ final class Catalog
         $filtered = [];
         $sortValues = [];
         foreach ($catalog['municipios'] as $city) {
-            if ($uf !== null && $city['uf'] !== $uf) {
+            if (($uf !== null && $city['uf'] !== $uf) ||
+                ($ufs !== null && !isset($ufs[$city['uf']]))) {
                 continue;
             }
             if ($ibge !== null && $city['codigo_ibge'] !== $ibge) {

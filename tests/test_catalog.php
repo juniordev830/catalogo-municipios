@@ -78,6 +78,30 @@ function executeCli(array $args, string $script = "catalog.php"): array
 }
 
 $tests = [
+    'cli supports several states before pagination' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $input = sampleCatalog();
+            $input['municipios'][] = ['id' => 5, 'nome' => 'Cidade Fictícia', 'uf' => 'PB'];
+            $before = json_encode($input, JSON_THROW_ON_ERROR);
+            file_put_contents($file, $before);
+            [$status, $out, $error] = executeCli([$file, '--ufs=rn,PB,rn', '--format=contagem', '--limit=1']);
+            equal(0, $status, $error);
+            equal(['total' => 4, 'quantidade_por_uf' => ['PB' => 1, 'RN' => 3]],
+                json_decode($out, true, 32, JSON_THROW_ON_ERROR));
+            [$status, $out, $error] = executeCli([$file, '--ufs=RN, PB', '--sort=id', '--offset=2', '--limit=1']);
+            equal(0, $status, $error);
+            equal([4], array_column(json_decode($out, true, 32, JSON_THROW_ON_ERROR)['resultados'], 'id'));
+            foreach ([['--ufs=RN,,PB'], ['--uf=RN', '--ufs=PB'], ['--ufs=XX']] as $flags) {
+                [$status, $out] = executeCli([$file, ...$flags]);
+                equal(2, $status);
+                equal('', $out);
+            }
+            equal($before, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'validates and normalizes states' => function (): void {
         $input = sampleCatalog();
         $input['municipios'][0]['uf'] = 'rn';

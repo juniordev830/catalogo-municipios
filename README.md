@@ -142,3 +142,7 @@ Mantido por [João Junior](https://github.com/juniordev830).
 ## Integração Laravel 13
 
 Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. [Instalação, endpoints, autenticação e testes](laravel/README.md). A integração está na branch principal; a CLI independente não precisa do Laravel.
+
+Use `--ufs=RN,PB` para consultar vários estados de uma vez. O filtro ignora
+diferenças de maiúsculas e siglas repetidas e é aplicado antes da paginação.
+Funciona com JSON, CSV, GeoJSON e contagem. Use `--uf` ou `--ufs`, não ambos.
