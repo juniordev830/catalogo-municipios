@@ -23,11 +23,13 @@ A nova CLI aceita filtros opcionais:
 php catalog.php examples/catalogo.json --uf=RN --termo=natal
 php catalog.php examples/catalogo.json --sort=nome --order=desc --limit=10 --offset=0
 php catalog.php examples/catalogo.json --min-pop=100000 --max-pop=1000000
-php catalog.php examples/catalogo.json --latitude=-5.79 --longitude=-35.21 --raio-km=30 --sort=distancia
+php catalog.php examples/catalogo-com-coordenadas.json --latitude=-5.79 --longitude=-35.21 --raio-km=30 --sort=distancia
 php catalog.php examples/catalogo.json --format=stats
 php catalog.php examples/catalogo.json --format=csv
-php catalog.php examples/catalogo.json --format=geojson
+php catalog.php examples/catalogo-com-coordenadas.json --format=geojson
 ```
+
+O exemplo de raio encontra somente o ponto fictício A, a 0 km do centro. O exemplo GeoJSON sem filtro exporta os dois pontos. Os nomes, IDs e coordenadas desse arquivo são fictícios e não servem para navegação.
 
 `--format=stats` resume o catálogo completo. Para evitar totais enganosos, não pode ser combinado com filtros, ordenação ou paginação. Use `--format=json` para obter o total de uma consulta filtrada.
 Se a soma das populações conhecidas ultrapassar o limite inteiro do PHP,
@@ -71,13 +73,13 @@ antes da paginação e não verifica se os dados são oficiais. Use JSON ou CSV
 para incluir registros sem coordenadas ou `--format=contagem` para só contá-los.
 
 Para exportar os pontos dentro da área visível de um mapa, use
-`php catalog.php catalogo-com-coordenadas.json --bbox=-36,-6,-35,-5 --format=geojson`.
+`php catalog.php examples/catalogo-com-coordenadas.json --bbox=-36,-6,-35,-5 --format=geojson`.
 A ordem é longitude oeste, latitude sul, longitude leste, latitude norte,
 em graus decimais com ponto. Os limites são inclusivos e registros sem
 coordenadas ficam de fora. A opção pode ser combinada com os demais filtros e
 é aplicada antes da paginação. Use uma caixa com oeste menor ou igual a leste;
 não há travessia do antimeridiano. Também funciona em JSON e CSV. O arquivo
-de exemplo do repositório não tem coordenadas.
+de exemplo básico (`examples/catalogo.json`) não tem coordenadas.
 
 Para contar os municípios de uma consulta sem listar os registros, use
 `php catalog.php examples/catalogo.json --coordenadas=presentes --format=contagem`.
