@@ -181,6 +181,32 @@ $tests = [
             invalid(fn () => Catalog::search($catalog, ['ibge' => $mode]), 'ibge');
         }
     },
+    'cli selects incomplete records before paging and treats numeric zeros as present' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'municipios_');
+        $input = sampleCatalog();
+        foreach (['populacao', 'latitude', 'longitude'] as $key) {
+            $input['municipios'][0][$key] = 0;
+        }
+        $contents = json_encode($input, JSON_THROW_ON_ERROR);
+        try {
+            file_put_contents($file, $contents);
+            [$status, $out, $error] = executeCli([$file, '--cadastro=incompleto', '--sort=id', '--limit=1']);
+            equal(0, $status, $error);
+            $result = json_decode($out, true, 64, JSON_THROW_ON_ERROR);
+            equal(2, $result['total']);
+            equal([3], array_column($result['resultados'], 'id'));
+            [$status, $out, $error] = executeCli([$file, '--cadastro=completo', '--uf=RN']);
+            equal(0, $status, $error);
+            equal([1, 2], array_column(json_decode($out, true, 64, JSON_THROW_ON_ERROR)['resultados'], 'id'));
+            [$status, $out, $error] = executeCli([$file, '--cadastro=inválido']);
+            equal(2, $status);
+            equal('', $out);
+            check(str_contains($error, 'cadastro'), 'Erro deve indicar o filtro');
+            equal($contents, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'cli exports missing IBGE codes without modifying source' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'municipios_');
         $contents = json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
