@@ -4,6 +4,24 @@
 
 Ferramenta offline em PHP para consultar registros municipais com filtros, paginação, estatísticas, raio geográfico e exportação CSV/GeoJSON. Não consulta APIs, não modifica dados de origem e **não apresenta o conjunto de exemplo como base oficial do IBGE**.
 
+## Arquitetura em um mapa
+
+```mermaid
+flowchart TD
+    Entrada["JSON local ou entrada padrão"] --> CLI["catalog.php · CLI PHP"]
+    Exemplo["Catálogo fictício local"] --> API["Laravel opcional · API de municípios"]
+    CLI --> Dominio["Catalog.php · validação e filtros"]
+    API --> Dominio
+    CLI --> Terminal["stdout · JSON, CSV ou GeoJSON"]
+    API --> HTTP["HTTP · JSON, CSV ou GeoJSON"]
+```
+
+A [CLI](catalog.php) carrega arquivos ou a entrada padrão por
+[CatalogFile.php](src/CatalogFile.php). A [API Laravel](laravel/README.md) é
+opcional, usa o catálogo fictício por padrão e reaproveita as
+[regras de consulta](src/Catalog.php). A [CLI original](main.php) continua
+disponível. Nenhum desses fluxos consulta o IBGE.
+
 ## Requisitos
 
 PHP 8.3 ou superior, sem Composer e sem dependências externas.
