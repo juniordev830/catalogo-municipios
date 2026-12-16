@@ -804,6 +804,30 @@ $tests = [
             unlink($file);
         }
     },
+    'CLI exports only IBGE codes as strings and pages after dropping missing codes' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $contents = json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+            file_put_contents($file, $contents);
+            [$status, $output, $error] = executeCli([
+                $file, '--format=codigos-ibge', '--uf=RN', '--sort=nome', '--limit=1', '--offset=1',
+            ]);
+            equal(0, $status, $error);
+            equal([
+                'total' => 2, 'paginacao' => ['limit' => 1, 'offset' => 1, 'proximo_offset' => null],
+                'codigos_ibge' => ['2412005'],
+            ], json_decode($output, true, 32, JSON_THROW_ON_ERROR));
+            [$status, $output] = executeCli([$file, '--format=codigos-ibge', '--uf=AC']);
+            equal(0, $status);
+            equal([], json_decode($output, true, 32, JSON_THROW_ON_ERROR)['codigos_ibge']);
+            [$status, $output] = executeCli([$file, '--format=codigos-ibge', '--ibge=ausente']);
+            equal(2, $status);
+            equal('', $output);
+            equal($contents, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'cli rejects conflicting duplicate filter options' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {

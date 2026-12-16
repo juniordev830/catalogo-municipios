@@ -91,6 +91,18 @@ Use `-` no lugar do arquivo para encadear o catálogo sem gravar um JSON tempor�
 A entrada padrão usa o mesmo limite de 5 MB e as mesmas validações do arquivo.
 Para consultar um arquivo realmente chamado `-`, informe o caminho `./-`.
 
+Para integrar com outro script, `--format=codigos-ibge` retorna só o total,
+a paginação e a lista de códigos como texto. Registros sem código são excluídos
+antes da paginação, e `--ibge=ausente` não é compatível com esse formato.
+
+```bash
+printf '%s\n' '{"fonte":"Exemplo fictício","atualizado_em":"2026-11-08","municipios":[{"id":1,"nome":"Município fictício","uf":"RN","codigo_ibge":"0000001"}]}' |
+  php catalog.php - --uf=RN --format=codigos-ibge
+```
+
+A consulta retorna `total: 1` e `codigos_ibge: ["0000001"]`. O código é
+demonstrativo, não um identificador oficial.
+
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 
 As duas CLIs aceitam arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.
