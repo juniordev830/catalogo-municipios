@@ -31,7 +31,7 @@ Filtros:
 
 Saída:
   --sort=nome --order=asc --limit=50 --offset=0
-  --format=json|csv|geojson|contagem
+  --format=json|csv|geojson|contagem|codigos-ibge
 
 HELP;
     if (in_array($arguments[1] ?? '', ['-h', '--help'], true)) {
@@ -96,13 +96,20 @@ HELP;
             return 2;
         }
     }
-    if (!in_array($format, ['json', 'csv', 'geojson', 'contagem', 'stats'], true)) {
+    if (!in_array($format, ['json', 'csv', 'geojson', 'contagem', 'codigos-ibge', 'stats'], true)) {
         fwrite(STDERR, "Formato inválido: $format\n");
         return 2;
     }
     if ($format === 'stats' && $options !== []) {
         fwrite(STDERR, "O formato stats resume o catálogo completo e não aceita filtros, ordenação ou paginação. Use --format=json para consultar resultados filtrados.\n");
         return 2;
+    }
+    if ($format === 'codigos-ibge') {
+        if (isset($options['ibge']) && $options['ibge'] !== 'presente') {
+            fwrite(STDERR, "O formato codigos-ibge requer códigos IBGE presentes.\n");
+            return 2;
+        }
+        $options['ibge'] = 'presente';
     }
     try {
         $contents = $arguments[1] === '-'
@@ -125,6 +132,11 @@ HELP;
                 'csv' => Catalog::csv($search),
                 'geojson' => Catalog::geojson($search),
                 'contagem' => ['total' => $search['total'], 'quantidade_por_uf' => $search['quantidade_por_uf']],
+                'codigos-ibge' => [
+                    'total' => $search['total'],
+                    'paginacao' => $search['paginacao'],
+                    'codigos_ibge' => array_column($search['resultados'], 'codigo_ibge'),
+                ],
                 default => $search,
             };
         }
