@@ -115,6 +115,8 @@ O exemplo usa IDs sintéticos e não representa uma base oficial. Não há consu
 
 A API PHP expõe `Municipios\Catalog::validate()`, `search()`, `statistics()`, `csv()` e `geojson()`.
 
+Use `php catalog.php --help` para consultar as opções sem abrir um catálogo.
+
 ## Testes e CI
 
 ```sh
