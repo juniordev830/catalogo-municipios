@@ -14,11 +14,33 @@ use Municipios\Catalog;
  */
 function catalogCli(array $arguments): int
 {
-    $usage = "Uso: php catalog.php catalogo.json|- [--uf=RN|--ufs=RN,PB] [--termo=Natal] [--codigo-ibge=2408102] [--ibge=presente|ausente] [--coordenadas=presentes|ausentes] [--populacao=presente|ausente] [--cadastro=completo|incompleto] [--bbox=OESTE,SUL,LESTE,NORTE] [--sort=nome] [--order=asc] [--limit=50] [--offset=0] [--format=json|csv|geojson|contagem]\n"
-        . "     php catalog.php catalogo.json|- --format=stats (catálogo completo, sem filtros)\n";
-    if (count($arguments) < 2 || in_array($arguments[1], ['-h', '--help'], true)) {
-        fwrite(STDERR, $usage);
-        return count($arguments) > 1 ? 0 : 2;
+    $usage = <<<'HELP'
+Uso: php catalog.php catalogo.json|- [OPÇÕES]
+     php catalog.php catalogo.json|- --format=stats (catálogo completo, sem filtros)
+     php catalog.php --help
+
+Filtros:
+  --uf=RN ou --ufs=RN,PB                 Estado ou lista de estados
+  --termo=Natal --codigo-ibge=2408102    Nome ou código exato
+  --min-pop=100000 --max-pop=1000000     Faixa inclusiva de população
+  --ibge=presente|ausente --populacao=presente|ausente
+  --coordenadas=presentes|ausentes --cadastro=completo|incompleto
+  --bbox=OESTE,SUL,LESTE,NORTE           Área retangular
+  --latitude=-5.79 --longitude=-35.21 --raio-km=50
+                                        Consulta por raio (as três opções juntas)
+
+Saída:
+  --sort=nome --order=asc --limit=50 --offset=0
+  --format=json|csv|geojson|contagem
+
+HELP;
+    if (in_array($arguments[1] ?? '', ['-h', '--help'], true)) {
+        fwrite(STDOUT, $usage . "\n");
+        return 0;
+    }
+    if (count($arguments) < 2) {
+        fwrite(STDERR, $usage . "\n");
+        return 2;
     }
     $options = [];
     $format = 'json';

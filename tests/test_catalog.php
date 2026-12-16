@@ -85,6 +85,20 @@ function executeCli(array $args, string $script = "catalog.php", string $input =
 }
 
 $tests = [
+    'ajuda documenta faixa populacional e consulta por raio' => function (): void {
+        foreach (['--help', '-h'] as $flag) {
+            [$status, $output, $error] = executeCli([$flag]);
+            equal(0, $status);
+            equal('', $error);
+            foreach (['--min-pop=', '--max-pop=', '--latitude=', '--longitude=', '--raio-km='] as $option) {
+                check(str_contains($output, $option), "ajuda omite $option");
+            }
+        }
+        [$status, $output, $error] = executeCli([]);
+        equal(2, $status);
+        equal('', $output);
+        check(str_contains($error, 'Uso:'), 'erro sem instrução de uso');
+    },
     'cli reads a catalog from stdin without changing filter behavior' => function (): void {
         $input = "\xEF\xBB\xBF" . json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
         [$status, $out, $error] = executeCli(['-', '--uf=RN', '--format=contagem'], input: $input);
