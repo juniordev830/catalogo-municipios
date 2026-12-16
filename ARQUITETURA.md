@@ -1,4 +1,6 @@
-# Arquitetura proposta — Catálogo de Municípios
+# Arquitetura atual e proposta histórica — Catálogo de Municípios
+
+O [README](README.md#arquitetura-em-um-mapa) mostra o que existe hoje: uma CLI PHP e um adaptador Laravel opcional. A proposta histórica abaixo não descreve dependências instaladas.
 
 ## Objetivo
 
@@ -8,7 +10,7 @@ Consulta de municípios e hierarquias territoriais com busca e cache.
 
 Aplicação de consulta com separação entre fonte territorial, cache e busca.
 
-Stack proposta: PHP, Symfony e SQLite.
+Proposta histórica (não implementada): PHP, Symfony e SQLite. O catálogo atual lê JSON local e não usa banco de dados.
 
 ## Conceitos de domínio a detalhar
 
@@ -38,7 +40,7 @@ A estrutura de código será ajustada às convenções de PHP; estas camadas des
 ## Escopo funcional
 
 - [ ] Consultar dados do IBGE
-- [ ] Buscar municípios por nome e UF
+- [x] Buscar municípios por nome e UF
 - [ ] Manter cache com data de atualização
 
 ## Dados e integrações
@@ -47,8 +49,8 @@ Não há serviços externos conectados nem dados reais neste pacote. Exemplos de
 
 ## Estado de validação
 
-A especificação foi preparada. Compilação e testes da aplicação ainda não se aplicam porque o código não foi implementado.
+A implementação atual tem testes na CLI original (`php main.php --self-test`), na [suíte PHP](tests/test_catalog.php) e no adaptador Laravel (`composer test` no diretório `laravel`). Consulte o README para os comandos e limites.
 
 ## API Laravel complementar
 
-Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. Consulte [a arquitetura e o contrato da API](laravel/README.md). O domínio e a interface original foram preservados. Novas alterações estão em branch própria e dependem de aprovação antes de merge.
+Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. Consulte [a arquitetura e o contrato da API](laravel/README.md). O domínio e a interface original foram preservados. O adaptador já integra a branch principal e é opcional; a CLI da raiz não depende dele.
