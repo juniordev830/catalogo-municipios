@@ -17,6 +17,17 @@ final class CatalogFile
             throw new \RuntimeException($unavailable);
         }
         $contents = @file_get_contents($path, false, null, 0, self::MAX_BYTES + 1);
+        return self::validateContents($contents, $failed);
+    }
+
+    /** Read a bounded catalog stream supplied by the CLI. */
+    public static function readStream($stream): string
+    {
+        return self::validateContents(stream_get_contents($stream, self::MAX_BYTES + 1), 'Falha ao ler catálogo da entrada padrão');
+    }
+
+    private static function validateContents(string|false $contents, string $failed): string
+    {
         if ($contents === false) {
             throw new \RuntimeException($failed);
         }

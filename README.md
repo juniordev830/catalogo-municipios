@@ -86,6 +86,11 @@ Para contar os municípios de uma consulta sem listar os registros, use
 O JSON inclui apenas `total` e `quantidade_por_uf`, calculados antes de aplicar
 `--limit` e `--offset`. Para as estatísticas do catálogo inteiro, use `--format=stats`.
 
+Use `-` no lugar do arquivo para encadear o catálogo sem gravar um JSON temporário:
+`cat examples/catalogo.json | php catalog.php - --uf=RN --format=contagem`.
+A entrada padrão usa o mesmo limite de 5 MB e as mesmas validações do arquivo.
+Para consultar um arquivo realmente chamado `-`, informe o caminho `./-`.
+
 O resultado vai para stdout. Redirecione para um arquivo somente se desejar salvar: `php catalog.php examples/catalogo.json --format=csv > municipios.csv`.
 
 As duas CLIs aceitam arquivos JSON de até 5.000.000 bytes, contando o BOM UTF-8 quando presente. Arquivos maiores são recusados antes da interpretação do JSON.

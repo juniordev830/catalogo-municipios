@@ -14,8 +14,8 @@ use Municipios\Catalog;
  */
 function catalogCli(array $arguments): int
 {
-    $usage = "Uso: php catalog.php catalogo.json [--uf=RN|--ufs=RN,PB] [--termo=Natal] [--codigo-ibge=2408102] [--ibge=presente|ausente] [--coordenadas=presentes|ausentes] [--populacao=presente|ausente] [--cadastro=completo|incompleto] [--bbox=OESTE,SUL,LESTE,NORTE] [--sort=nome] [--order=asc] [--limit=50] [--offset=0] [--format=json|csv|geojson|contagem]\n"
-        . "     php catalog.php catalogo.json --format=stats (catálogo completo, sem filtros)\n";
+    $usage = "Uso: php catalog.php catalogo.json|- [--uf=RN|--ufs=RN,PB] [--termo=Natal] [--codigo-ibge=2408102] [--ibge=presente|ausente] [--coordenadas=presentes|ausentes] [--populacao=presente|ausente] [--cadastro=completo|incompleto] [--bbox=OESTE,SUL,LESTE,NORTE] [--sort=nome] [--order=asc] [--limit=50] [--offset=0] [--format=json|csv|geojson|contagem]\n"
+        . "     php catalog.php catalogo.json|- --format=stats (catálogo completo, sem filtros)\n";
     if (count($arguments) < 2 || in_array($arguments[1], ['-h', '--help'], true)) {
         fwrite(STDERR, $usage);
         return count($arguments) > 1 ? 0 : 2;
@@ -83,7 +83,9 @@ function catalogCli(array $arguments): int
         return 2;
     }
     try {
-        $contents = \Municipios\CatalogFile::read($arguments[1]);
+        $contents = $arguments[1] === '-'
+            ? \Municipios\CatalogFile::readStream(STDIN)
+            : \Municipios\CatalogFile::read($arguments[1]);
         $input = json_decode($contents, true, 64, JSON_THROW_ON_ERROR);
         if (!is_array($input)) {
             throw new InvalidArgumentException('JSON deve conter um objeto');
