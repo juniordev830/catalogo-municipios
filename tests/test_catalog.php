@@ -59,17 +59,24 @@ function invalid(callable $callback, string $message = ''): void
     throw new RuntimeException('Entrada inválida foi aceita');
 }
 
-function executeCli(array $args, string $script = "catalog.php"): array
+function executeCli(array $args, string $script = "catalog.php", string $input = ""): array
 {
+    $stdin = tmpfile();
+    if ($stdin === false || fwrite($stdin, $input) !== strlen($input) || !rewind($stdin)) {
+        if (is_resource($stdin)) {
+            fclose($stdin);
+        }
+        throw new RuntimeException('Falha ao preparar entrada da CLI');
+    }
     $process = proc_open(
         array_merge([PHP_BINARY, __DIR__ . '/../' . $script], $args),
-        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        [0 => $stdin, 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
         $pipes
     );
+    fclose($stdin);
     if (!is_resource($process)) {
         throw new RuntimeException('Falha ao iniciar CLI');
     }
-    fclose($pipes[0]);
     $out = stream_get_contents($pipes[1]);
     $err = stream_get_contents($pipes[2]);
     fclose($pipes[1]);
@@ -78,6 +85,29 @@ function executeCli(array $args, string $script = "catalog.php"): array
 }
 
 $tests = [
+    'cli reads a catalog from stdin without changing filter behavior' => function (): void {
+        $input = "\xEF\xBB\xBF" . json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+        [$status, $out, $error] = executeCli(['-', '--uf=RN', '--format=contagem'], input: $input);
+        equal(0, $status, $error);
+        equal('', $error);
+        equal(['total' => 3, 'quantidade_por_uf' => ['RN' => 3]],
+            json_decode($out, true, 32, JSON_THROW_ON_ERROR));
+        [$status, $out, $error] = executeCli(['-'], input: '{');
+        equal(2, $status);
+        equal('', $out);
+        check(str_contains($error, 'Erro:'), 'JSON inválido precisa de diagnóstico');
+    },
+    'stdin counts exactly five million bytes including BOM' => function (): void {
+        $input = "\xEF\xBB\xBF" . json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+        $boundary = str_pad($input, 5_000_000);
+        [$status, $out, $error] = executeCli(['-', '--format=contagem'], input: $boundary);
+        equal(0, $status, $error);
+        check(str_contains($out, '"total"'), 'Entrada no limite precisa gerar saída');
+        [$status, $out, $error] = executeCli(['-'], input: $boundary . ' ');
+        equal(2, $status);
+        equal('', $out);
+        check(str_contains($error, 'excede 5 MB'), 'Entrada acima do limite precisa de diagnóstico');
+    },
     'cli supports several states before pagination' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {
