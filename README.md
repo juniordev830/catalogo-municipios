@@ -8,13 +8,45 @@ Ferramenta offline em PHP para consultar registros municipais com filtros, pagin
 
 ```mermaid
 flowchart TD
-    Entrada["JSON local ou entrada padrão"] --> CLI["catalog.php · CLI PHP"]
-    Exemplo["Catálogo fictício local"] --> API["Laravel opcional · API de municípios"]
-    CLI --> Dominio["Catalog.php · validação e filtros"]
-    API --> Dominio
-    CLI --> Terminal["stdout · JSON, CSV ou GeoJSON"]
-    API --> HTTP["HTTP · JSON, CSV ou GeoJSON"]
+    subgraph fontes["Leitura local"]
+        local("Arquivo JSON ou stdin<br/>src/CatalogFile.php")
+        exemplo("Catálogo fictício padrão<br/>examples/catalogo.json")
+    end
+    subgraph interfaces["Entradas da aplicação"]
+        cli("CLI de consulta<br/>catalog.php")
+        api("API Laravel opcional<br/>CatalogController.php")
+    end
+    subgraph dominio["Regras compartilhadas"]
+        catalogo("Validação, filtros e estatísticas<br/>src/Catalog.php")
+    end
+    subgraph saidas["Canais de saída"]
+        terminal("JSON, CSV ou GeoJSON<br/>catalog.php · stdout")
+        http("JSON, CSV ou GeoJSON<br/>CatalogController.php · HTTP")
+    end
+    cli -->|lê dados locais| local
+    api -->|carrega exemplo por padrão| exemplo
+    cli -->|aplica consulta| catalogo
+    api -->|aplica consulta| catalogo
+    cli -->|escreve resultado| terminal
+    api -->|responde à rota| http
+
+    classDef dados fill:#DCECFB,stroke:#587B9A,color:#172C42
+    classDef entrada fill:#DDF2E6,stroke:#498467,color:#193B2C
+    classDef regra fill:#FBE8D7,stroke:#A07146,color:#462D1A
+    classDef saida fill:#F7DFE8,stroke:#9B6280,color:#43243A
+    class local,exemplo dados
+    class cli,api entrada
+    class catalogo regra
+    class terminal,http saida
+    style fontes fill:#F0F7FD,stroke:#587B9A,color:#172C42,rx:12,ry:12
+    style interfaces fill:#EFF8F2,stroke:#498467,color:#193B2C,rx:12,ry:12
+    style dominio fill:#FFF4E8,stroke:#A07146,color:#462D1A,rx:12,ry:12
+    style saidas fill:#FDF1F5,stroke:#9B6280,color:#43243A,rx:12,ry:12
 ```
+
+Também no código: [rotas HTTP](laravel/routes/api.php),
+[controlador Laravel](laravel/app/Http/Controllers/CatalogController.php) e
+[catálogo fictício](examples/catalogo.json). A CLI não depende do Laravel.
 
 A [CLI](catalog.php) carrega arquivos ou a entrada padrão por
 [CatalogFile.php](src/CatalogFile.php). A [API Laravel](laravel/README.md) é
