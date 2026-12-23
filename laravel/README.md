@@ -49,3 +49,5 @@ Entradas inválidas retornam 422, formato não suportado 415 e corpos acima do l
 O bootstrap mínimo usa um executor HTTP independente; `composer test` é o comando de teste deste módulo. Não há PHPUnit nem comando `artisan test` instalado aqui.
 
 O Composer resolve as dependências com `config.platform.php=8.3.0` para manter o lock instalável em PHP 8.3 e 8.4. Não use `--ignore-platform-reqs` para contornar incompatibilidades.
+
+O catálogo local da API usa o mesmo limite de 5 MB da CLI e aceita BOM UTF-8. Se estiver ausente, ilegível, grande demais ou inválido, consulta, exportação e estatísticas respondem HTTP 500 com uma mensagem estável em JSON, sem detalhes do caminho ou conteúdo do arquivo. Os filtros inválidos continuam retornando 422 quando o catálogo está disponível.

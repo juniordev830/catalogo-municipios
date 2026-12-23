@@ -24,7 +24,8 @@ flowchart TD
         http("JSON, CSV ou GeoJSON<br/>CatalogController.php · HTTP")
     end
     cli -->|lê dados locais| local
-    api -->|carrega exemplo por padrão| exemplo
+    api -->|leitura limitada| local
+    local -->|fonte padrão da API| exemplo
     cli -->|aplica consulta| catalogo
     api -->|aplica consulta| catalogo
     cli -->|escreve resultado| terminal
@@ -217,3 +218,5 @@ Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. [In
 Use `--ufs=RN,PB` para consultar vários estados de uma vez. O filtro ignora
 diferenças de maiúsculas e siglas repetidas e é aplicado antes da paginação.
 Funciona com JSON, CSV, GeoJSON e contagem. Use `--uf` ou `--ufs`, não ambos.
+
+A API Laravel reutiliza a leitura limitada a 5 MB da CLI, aceita BOM UTF-8 e retorna erro HTTP 500 genérico se o catálogo do servidor estiver ilegível, ausente ou inválido. Filtros inválidos em catálogo disponível retornam 422. Consulte [o guia da API](laravel/README.md).
