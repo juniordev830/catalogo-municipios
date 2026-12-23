@@ -62,7 +62,28 @@ try {
     if ($list['total'] !== 1 || $list['resultados'][0]['populacao'] !== PHP_INT_MAX - 1) {
         throw new RuntimeException('A consulta não depende do total populacional');
     }
-} finally {
+    // O arquivo do servidor usa o mesmo limite, BOM e validação da CLI.
+    $valid = json_encode($data, JSON_THROW_ON_ERROR);
+    $valid = str_replace('"populacao":2', '"populacao":1', $valid);
+    file_put_contents($fixture, "\xEF\xBB\xBF".$valid);
+    requestStatisticsFixture($kernel, '/api/municipios', 200);
+    $error = ['erro' => 'Catálogo indisponível ou inválido.'];
+    $exactBytes = $valid.str_repeat(' ', 5_000_000 - strlen($valid));
+    file_put_contents($fixture, $exactBytes);
+    requestStatisticsFixture($kernel, '/api/municipios', 200);
+    foreach ([$exactBytes.' ', '{', 'null', '{"fonte":"Fictícia","atualizado_em":"2030-01-02","municipios":"invalido"}'] as $invalid) {
+        file_put_contents($fixture, $invalid);
+        foreach (['/api/municipios', '/api/municipios/estatisticas', '/api/municipios/exportar/csv'] as $path) {
+            if (requestStatisticsFixture($kernel, $path, 500) !== $error) {
+                throw new RuntimeException('Erro do catálogo deve ser genérico');
+            }
+        }
+    }
     unlink($fixture);
+    if (requestStatisticsFixture($kernel, '/api/municipios', 500) !== $error) {
+        throw new RuntimeException('Arquivo ausente deve produzir erro estável');
+    }
+} finally {
+    if (is_file($fixture)) unlink($fixture);
 }
-echo "3 cenários HTTP para estatísticas passaram\n";
+echo "18 cenários HTTP para estatísticas e integridade do catálogo passaram\n";

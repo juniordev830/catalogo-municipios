@@ -4,22 +4,36 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CatalogRequest;
 use Municipios\Catalog;
+use Municipios\CatalogFile;
 use Municipios\PopulationTotalOverflow;
 
 final class CatalogController
 {
     public function __construct(private readonly ?string $catalogFile = null) {}
 
-    private function catalog(): array
+    private function catalog(): ?array
     {
         $file = $this->catalogFile ?? base_path('../examples/catalogo.json');
-        return Catalog::validate(json_decode(file_get_contents($file), true, 64, JSON_THROW_ON_ERROR));
+        try {
+            $data = json_decode(CatalogFile::read($file), true, 64, JSON_THROW_ON_ERROR);
+            return is_array($data) ? Catalog::validate($data) : null;
+        } catch (\RuntimeException | \InvalidArgumentException | \JsonException) {
+            // O catálogo é dado do servidor, não entrada do filtro do cliente.
+            return null;
+        }
+    }
+
+    private function unavailable()
+    {
+        return response()->json(['erro' => 'Catálogo indisponível ou inválido.'], 500);
     }
 
     public function index(CatalogRequest $request)
     {
+        $catalog = $this->catalog();
+        if ($catalog === null) return $this->unavailable();
         try {
-            return response()->json(Catalog::search($this->catalog(), $request->filters()));
+            return response()->json(Catalog::search($catalog, $request->filters()));
         } catch (\InvalidArgumentException $error) {
             return response()->json(['erro' => $error->getMessage()], 422);
         }
@@ -27,8 +41,10 @@ final class CatalogController
 
     public function export(CatalogRequest $request, string $format)
     {
+        $catalog = $this->catalog();
+        if ($catalog === null) return $this->unavailable();
         try {
-            $result = Catalog::search($this->catalog(), $request->filters());
+            $result = Catalog::search($catalog, $request->filters());
             if ($format === 'geojson') {
                 return response()->json(Catalog::geojson($result))->header('Content-Type', 'application/geo+json');
             }
@@ -44,8 +60,10 @@ final class CatalogController
 
     public function statistics()
     {
+        $catalog = $this->catalog();
+        if ($catalog === null) return $this->unavailable();
         try {
-            return response()->json(Catalog::statistics($this->catalog()));
+            return response()->json(Catalog::statistics($catalog));
         } catch (PopulationTotalOverflow) {
             return response()->json(['erro' => 'Não foi possível calcular a população somada do catálogo.'], 500);
         }
