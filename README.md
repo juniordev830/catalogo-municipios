@@ -11,6 +11,7 @@ flowchart TD
     subgraph fontes["Leitura local"]
         ibge("API oficial IBGE")
         refresh("Atualização opcional<br/>atualizar-ibge.php")
+        guard("Validação e comparação<br/>de códigos e datas")
         cache("Cache local validado<br/>ibge-municipios.json")
         local("Arquivo JSON ou stdin<br/>src/CatalogFile.php")
         exemplo("Catálogo fictício padrão<br/>examples/catalogo.json")
@@ -27,7 +28,9 @@ flowchart TD
         http("JSON, CSV ou GeoJSON<br/>CatalogController.php · HTTP")
     end
     refresh -->|HTTPS explícito| ibge
-    refresh -->|substituição atômica| cache
+    refresh -->|valida resposta| guard
+    cache -->|códigos e data anteriores| guard
+    guard -->|substituição atômica se válida| cache
     cache -->|arquivo escolhido| local
     cli -->|lê dados locais| local
     api -->|leitura limitada| local
@@ -67,13 +70,13 @@ Consulta offline de catálogos JSON fornecidos pelo operador, com validação, b
 
 ## Atualização oficial e consulta offline
 
-Fonte: [IBGE — API de Localidades v1](https://servicodados.ibge.gov.br/api/docs/localidades?versao=1), endpoint [municípios](https://servicodados.ibge.gov.br/api/v1/localidades/municipios). O atualizador recupera nomes, códigos municipais e UFs pela hierarquia geográfica atual. Não fornece população nem coordenadas (campos nulos); o dia em UTC de recuperação aparece em atualizado_em, não uma presumida data de revisão territorial do IBGE. Preserve a atribuição e consulte as condições da fonte antes de redistribuir; este projeto não redistribui a base oficial nem declara licença sobre esses dados.
+Fonte: [IBGE — API de Localidades v1](https://servicodados.ibge.gov.br/api/docs/localidades?versao=1), endpoint [municípios](https://servicodados.ibge.gov.br/api/v1/localidades/municipios). O atualizador recupera nomes, códigos municipais e UFs pela hierarquia geográfica atual. Não fornece população nem coordenadas (campos nulos); o dia em UTC de recuperação aparece em atualizado_em, não uma presumida data de revisão territorial do IBGE. Preserve a atribuição e consulte as condições da fonte antes de redistribuir; este projeto não redistribui a base oficial nem declara licença sobre esses dados. Os [termos gerais do IBGE](https://www.ibge.gov.br/acesso-informacao/acoes-e-programas/politica-de-privacidade.html) não substituem a confirmação de condições aplicáveis ao conjunto específico. O repositório não tem um arquivo de licença de software; exposição pública do código não equivale a autorização de redistribuição comercial ([orientação do GitHub](https://docs.github.com/pt/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)).
 
     mkdir -m 700 -p "$HOME/.cache/municipios-ibge"
     php atualizar-ibge.php "$HOME/.cache/municipios-ibge"
     php catalog.php "$HOME/.cache/municipios-ibge/ibge-municipios.json" --uf=RN --termo=Natal
 
-Requer extensão PHP cURL com certificados CA válidos para atualizar; as buscas só exigem PHP. A URL HTTPS é fixa, sem redirecionamentos, com limite de 5 MB e timeout total de 20 s (conexão 5 s). A atualização é sob demanda: não há renovação automática, nem envio de consultas ou dados pessoais ao IBGE. Uma origem inválida, resposta vazia ou obviamente parcial, duplicidade ou falha de rede mantém o cache anterior intacto. O mínimo de 5.000 registros e cobertura das 27 UFs são verificações de sanidade, não garantia de completude oficial. O diretório deve ser privado e existente, sem links simbólicos; use filesystem local com bloqueio e rename atômico. O arquivo gerado tem modo 0600. A API opcional pode ler esse mesmo arquivo, configurando MUNICIPIOS_CATALOG_PATH com o caminho absoluto no servidor; o exemplo fictício continua padrão. Não altere o catálogo de exemplo; não versione o cache gerado.
+Requer extensão PHP cURL com certificados CA válidos para atualizar; as buscas só exigem PHP. A URL HTTPS é fixa, sem redirecionamentos, com limite de 5 MB e timeout total de 20 s (conexão 5 s). A atualização é sob demanda: não há renovação automática, nem envio de consultas ou dados pessoais ao IBGE. Uma origem inválida, resposta vazia ou obviamente parcial, duplicidade ou falha de rede mantém o cache anterior intacto. Se uma resposta válida omitir códigos já presentes ou se a data de recuperação retroceder, a atualização também é recusada, sem sobrescrever o cache. Uma redução territorial legítima deve ser confirmada na fonte: preserve o cache anterior e faça uma atualização em outro diretório privado para comparar antes da substituição manual. O mínimo de 5.000 registros e cobertura das 27 UFs são verificações de sanidade, não garantia de completude oficial. O diretório deve ser privado e existente, sem links simbólicos; use filesystem local com bloqueio e rename atômico. O arquivo gerado tem modo 0600. A API opcional pode ler esse mesmo arquivo, configurando MUNICIPIOS_CATALOG_PATH com o caminho absoluto no servidor; o exemplo fictício continua padrão. Não altere o catálogo de exemplo; não versione o cache gerado.
 
 ## Requisitos
 
