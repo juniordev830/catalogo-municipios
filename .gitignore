@@ -12,3 +12,8 @@ target/
 vendor/
 node_modules/
 *.log
+
+# Cache de atualização IBGE (somente local)
+ibge-municipios.json
+.ibge-refresh.lock
+.ibge-tmp-*

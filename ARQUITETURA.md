@@ -1,6 +1,6 @@
 # Arquitetura atual e proposta histórica — Catálogo de Municípios
 
-O [README](README.md#arquitetura-em-um-mapa) mostra o que existe hoje: uma CLI PHP e um adaptador Laravel opcional. A proposta histórica abaixo não descreve dependências instaladas.
+O [README](README.md#arquitetura-em-um-mapa) mostra o que existe hoje: uma CLI PHP e um adaptador Laravel opcional. A proposta histórica abaixo não descreve dependências instaladas. A atualização opcional usa a API de Localidades oficial e converte os dados para JSON local validado.
 
 ## Objetivo
 
@@ -39,13 +39,13 @@ A estrutura de código será ajustada às convenções de PHP; estas camadas des
 
 ## Escopo funcional
 
-- [ ] Consultar dados do IBGE
+- [x] Consultar dados do IBGE via atualização explícita
 - [x] Buscar municípios por nome e UF
-- [ ] Manter cache com data de atualização
+- [x] Manter cache local com data de recuperação
 
 ## Dados e integrações
 
-Não há serviços externos conectados nem dados reais neste pacote. Exemplos devem ser fictícios. Projetos que consultarem fontes públicas devem registrar a fonte, a data e as condições de uso junto dos dados importados.
+A CLI de atualização é a única integração de rede: consulta o endpoint oficial de Localidades do IBGE. A base oficial não é incluída no Git; exemplos e testes são fictícios. O cache registra URL e data de recuperação. Veja a atribuição e as limitações no README.
 
 ## Estado de validação
 
