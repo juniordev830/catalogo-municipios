@@ -82,6 +82,39 @@ Requer extensão PHP cURL com certificados CA válidos para atualizar; as buscas
 
 CLI: PHP 8.3 ou superior, sem Composer e sem dependências externas. A API opcional requer Composer e as extensões descritas no [guia Laravel](laravel/README.md).
 
+## Candidato de distribuição local 0.1.0 (CLI)
+
+A receita gera um ZIP determinístico somente com os arquivos da CLI, exemplos
+sintéticos conferidos por hash, [guia de uso](docs/USO_CANDIDATO.md) e
+manifesto SHA-256. Não inclui cache real, segredos, `vendor/` ou API Laravel,
+nem baixa dependências ou publica arquivos.
+
+```sh
+mkdir -p build
+python3 scripts/package_cli.py build/catalogo-municipios-0.1.0.zip
+python3 tests/test_package.py
+python3 scripts/benchmark_cli.py
+```
+
+O teste cria dois ZIPs idênticos, recusa sobrescrita e mudança de fixture,
+confere exclusão de arquivos não autorizados, valida hashes e executa consultas
+JSON/CSV/GeoJSON na pasta extraída. Não é autorização de distribuição comercial:
+a licença autoral e condições dos dados específicos ainda não foram resolvidas.
+
+Medição local de referência (24/12/2026, Linux x86-64, PHP 8.4.27):
+consulta CSV de até 100 linhas, com leitura, validação, filtro e ordenação
+de catálogo sintético. Mede tempo de processo e captura da saída, duas
+execuções de aquecimento e dez amostras seriais; não mede concorrência,
+nem garante SLA.
+
+| Registros | Bytes | Mediana (ms) | Máx. (ms) |
+| ---: | ---: | ---: | ---: |
+| 100 | 7.953 | 14,00 | 15,32 |
+| 1.000 | 80.855 | 18,31 | 28,09 |
+| 10.000 | 827.857 | 90,92 | 115,88 |
+
+A API Laravel continua independente desse candidato, com seu próprio CI.
+
 ## Compatibilidade
 
 A CLI original permanece inalterada:
