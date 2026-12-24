@@ -35,7 +35,8 @@ if ($fixture === false) {
     throw new RuntimeException('Não foi possível criar o catálogo fictício');
 }
 try {
-    $app->instance(CatalogController::class, new CatalogController($fixture));
+    // Configure the same local file through the server configuration.
+    $app['config']->set('catalog.path', $fixture);
     $app['config']->set('app.debug', true);
     $data = [
         'fonte' => 'Catálogo fictício',

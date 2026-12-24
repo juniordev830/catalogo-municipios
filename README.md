@@ -2,13 +2,16 @@
 
 **Navegação** · [Requisitos](#requisitos) · [Compatibilidade](#compatibilidade) · [Estrutura do JSON](#estrutura-do-json) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-Ferramenta offline em PHP para consultar registros municipais com filtros, paginação, estatísticas, raio geográfico e exportação CSV/GeoJSON. Não consulta APIs, não modifica dados de origem e **não apresenta o conjunto de exemplo como base oficial do IBGE**.
+Ferramenta offline em PHP para consultar registros municipais com filtros, paginação, estatísticas, raio geográfico e exportação CSV/GeoJSON. As consultas são offline; uma atualização explícita pode baixar o catálogo público oficial do IBGE sem modificar dados de origem e **não apresenta o conjunto de exemplo como base oficial do IBGE**.
 
 ## Arquitetura em um mapa
 
 ```mermaid
 flowchart TD
     subgraph fontes["Leitura local"]
+        ibge("API oficial IBGE")
+        refresh("Atualização opcional<br/>atualizar-ibge.php")
+        cache("Cache local validado<br/>ibge-municipios.json")
         local("Arquivo JSON ou stdin<br/>src/CatalogFile.php")
         exemplo("Catálogo fictício padrão<br/>examples/catalogo.json")
     end
@@ -23,6 +26,9 @@ flowchart TD
         terminal("JSON, CSV ou GeoJSON<br/>catalog.php · stdout")
         http("JSON, CSV ou GeoJSON<br/>CatalogController.php · HTTP")
     end
+    refresh -->|HTTPS explícito| ibge
+    refresh -->|substituição atômica| cache
+    cache -->|arquivo escolhido| local
     cli -->|lê dados locais| local
     api -->|leitura limitada| local
     local -->|fonte padrão da API| exemplo
@@ -53,11 +59,21 @@ A [CLI](catalog.php) carrega arquivos ou a entrada padrão por
 [CatalogFile.php](src/CatalogFile.php). A [API Laravel](laravel/README.md) é
 opcional, usa o catálogo fictício por padrão e reaproveita as
 [regras de consulta](src/Catalog.php). A [CLI original](main.php) continua
-disponível. Nenhum desses fluxos consulta o IBGE.
+disponível. Nenhum desses fluxos consulta o IBGE durante buscas.
 
 ## Escopo da versão local
 
-Consulta offline de catálogos JSON fornecidos pelo operador, com validação, busca, filtros, paginação, estatísticas e exportação. A API opcional oferece um subconjunto dos filtros da CLI. A integração oficial com o IBGE, a atualização automatizada e o cache territorial permanecem no roteiro de evolução; não são requisitos da consulta offline.
+Consulta offline de catálogos JSON fornecidos pelo operador, com validação, busca, filtros, paginação, estatísticas e exportação. A API opcional oferece um subconjunto dos filtros da CLI. O atualizador opcional consulta a API oficial do IBGE e mantém um cache JSON datado; nenhuma consulta offline exige acesso à rede.
+
+## Atualização oficial e consulta offline
+
+Fonte: [IBGE — API de Localidades v1](https://servicodados.ibge.gov.br/api/docs/localidades?versao=1), endpoint [municípios](https://servicodados.ibge.gov.br/api/v1/localidades/municipios). O atualizador recupera nomes, códigos municipais e UFs pela hierarquia geográfica atual. Não fornece população nem coordenadas (campos nulos); o dia em UTC de recuperação aparece em atualizado_em, não uma presumida data de revisão territorial do IBGE. Preserve a atribuição e consulte as condições da fonte antes de redistribuir; este projeto não redistribui a base oficial nem declara licença sobre esses dados.
+
+    mkdir -m 700 -p "$HOME/.cache/municipios-ibge"
+    php atualizar-ibge.php "$HOME/.cache/municipios-ibge"
+    php catalog.php "$HOME/.cache/municipios-ibge/ibge-municipios.json" --uf=RN --termo=Natal
+
+Requer extensão PHP cURL com certificados CA válidos para atualizar; as buscas só exigem PHP. A URL HTTPS é fixa, sem redirecionamentos, com limite de 5 MB e timeout total de 20 s (conexão 5 s). A atualização é sob demanda: não há renovação automática, nem envio de consultas ou dados pessoais ao IBGE. Uma origem inválida, resposta vazia ou obviamente parcial, duplicidade ou falha de rede mantém o cache anterior intacto. O mínimo de 5.000 registros e cobertura das 27 UFs são verificações de sanidade, não garantia de completude oficial. O diretório deve ser privado e existente, sem links simbólicos; use filesystem local com bloqueio e rename atômico. O arquivo gerado tem modo 0600. A API opcional pode ler esse mesmo arquivo, configurando MUNICIPIOS_CATALOG_PATH com o caminho absoluto no servidor; o exemplo fictício continua padrão. Não altere o catálogo de exemplo; não versione o cache gerado.
 
 ## Requisitos
 
@@ -178,7 +194,7 @@ São opcionais: `populacao` (inteiro não negativo), `latitude` e `longitude` (s
 - Exportação CSV com neutralização de células que poderiam ser interpretadas como fórmulas.
 - Exportação GeoJSON com pontos na ordem correta longitude/latitude, omitindo registros sem coordenadas.
 
-O exemplo usa IDs sintéticos e não representa uma base oficial. Não há consulta ao IBGE, SQLite ou cache conectado ainda. A busca ignora maiúsculas e os acentos comuns em português (por exemplo, `sao goncalo` encontra `São Gonçalo`). Na CLI moderna, os acentos comuns também são reconhecidos quando o texto contém uma letra seguida de uma marca Unicode. A grafia do catálogo continua intacta; veja os [critérios de busca](docs/specs/busca-acentos-decompostos.md).
+O exemplo usa IDs sintéticos e não representa uma base oficial. O exemplo não consulta o IBGE. O atualizador opcional cria um cache JSON separado; não há SQLite. A busca ignora maiúsculas e os acentos comuns em português (por exemplo, `sao goncalo` encontra `São Gonçalo`). Na CLI moderna, os acentos comuns também são reconhecidos quando o texto contém uma letra seguida de uma marca Unicode. A grafia do catálogo continua intacta; veja os [critérios de busca](docs/specs/busca-acentos-decompostos.md).
 
 A API PHP expõe `Municipios\Catalog::validate()`, `search()`, `statistics()`, `csv()` e `geojson()`.
 

@@ -13,7 +13,8 @@ final class CatalogController
 
     private function catalog(): ?array
     {
-        $file = $this->catalogFile ?? base_path('../examples/catalogo.json');
+        $file = $this->catalogFile ?? config('catalog.path');
+        if (!is_string($file) || !str_starts_with($file, DIRECTORY_SEPARATOR)) return null;
         try {
             $data = json_decode(CatalogFile::read($file), true, 64, JSON_THROW_ON_ERROR);
             return is_array($data) ? Catalog::validate($data) : null;

@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-CLI PHP com dataset local demonstrativo; os municípios ainda não vêm diretamente de consulta oficial ao IBGE.
+CLI PHP com dataset local demonstrativo e atualizador opcional da API pública de Localidades do IBGE.
 
 ## Referências de código
 
@@ -20,7 +20,7 @@ Testar UF inexistente, IDs repetidos, diferença de maiúsculas, consulta vazia 
 
 ## Próximo incremento
 
-Próxima etapa: importar dados públicos com fonte, data de atualização, checagem de integridade e comportamento offline definidos.
+A suíte php tests/test_ibge_cache.php usa somente fixtures, testa origem, data, resposta inválida, preservação do cache e bloqueio de atualização. O comando php atualizar-ibge.php DIRETORIO_PRIVADO pode confirmar a integração real separadamente; nenhuma CI depende da rede do IBGE.
 
 ## Critérios de revisão
 
