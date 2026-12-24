@@ -55,9 +55,13 @@ opcional, usa o catálogo fictício por padrão e reaproveita as
 [regras de consulta](src/Catalog.php). A [CLI original](main.php) continua
 disponível. Nenhum desses fluxos consulta o IBGE.
 
+## Escopo da versão local
+
+Consulta offline de catálogos JSON fornecidos pelo operador, com validação, busca, filtros, paginação, estatísticas e exportação. A API opcional oferece um subconjunto dos filtros da CLI. A integração oficial com o IBGE, a atualização automatizada e o cache territorial permanecem no roteiro de evolução; não são requisitos da consulta offline.
+
 ## Requisitos
 
-PHP 8.3 ou superior, sem Composer e sem dependências externas.
+CLI: PHP 8.3 ou superior, sem Composer e sem dependências externas. A API opcional requer Composer e as extensões descritas no [guia Laravel](laravel/README.md).
 
 ## Compatibilidade
 

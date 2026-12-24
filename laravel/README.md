@@ -1,6 +1,6 @@
 # catalogo-municipios — API Laravel 13
 
-Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON.
+Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. Esta interface local de consulta é complementar à CLI, não uma API oficial do IBGE.
 
 ## Instalar e executar
 
@@ -28,6 +28,8 @@ Copie `.env.example` para `.env` somente em instalação nova. Não versione ess
 | GET | `/api/municipios/exportar/geojson` | Mesmos filtros; coordenadas em longitude/latitude |
 
 `CatalogRequest` valida e converte os parâmetros numéricos de URL antes de chamar `Municipios\Catalog`. A CLI mantém a validação estrita original. `CatalogController` reutiliza busca e exportação existentes. O catálogo é o JSON fictício em `examples/catalogo.json`, não uma base nacional atualizada.
+
+Os filtros da tabela são o contrato HTTP; opções adicionais da CLI (como código IBGE, cobertura de campos e contagens) ainda não têm equivalentes HTTP. Os códigos IBGE presentes nos resultados JSON continuam sendo strings. GeoJSON pagina exclusivamente registros que possuem latitude e longitude, antes de aplicar limite e deslocamento, como na CLI. Registros sem coordenadas ainda aparecem em JSON e CSV.
 
 Exemplo: `curl 'http://127.0.0.1:8000/api/municipios?uf=RN&limit=1&offset=0'`.
 

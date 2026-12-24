@@ -79,6 +79,27 @@ try {
             }
         }
     }
+    // GeoJSON pagination must count only records with usable coordinates.
+    $data['municipios'] = [
+        ['id' => 1, 'nome' => 'Sem ponto', 'uf' => 'RN'],
+        ['id' => 2, 'nome' => 'Ponto A', 'uf' => 'RN', 'latitude' => 0, 'longitude' => 0, 'codigo_ibge' => '0000001'],
+        ['id' => 3, 'nome' => 'Ponto B', 'uf' => 'RN', 'latitude' => -5, 'longitude' => -35, 'codigo_ibge' => '0000002'],
+    ];
+    file_put_contents($fixture, json_encode($data, JSON_THROW_ON_ERROR));
+    $sourceHash = hash_file('sha256', $fixture);
+    foreach ([0 => [2], 1 => [3], 2 => []] as $offset => $ids) {
+        $request = Request::create('/api/municipios/exportar/geojson?uf=RN&sort=id&limit=1&offset='.$offset, 'GET', [], [], [], ['HTTP_ACCEPT' => 'application/json']);
+        $response = $kernel->handle($request);
+        $kernel->terminate($request, $response);
+        $geojson = json_decode($response->getContent(), true, 64, JSON_THROW_ON_ERROR);
+        if ($response->getStatusCode() !== 200 || array_column($geojson['features'], 'id') !== $ids) {
+            throw new RuntimeException('GeoJSON deve paginar apenas pontos exportáveis');
+        }
+    }
+    $first = requestStatisticsFixture($kernel, '/api/municipios?uf=RN&sort=id&limit=1&offset=1', 200);
+    if ($first['total'] !== 3 || $first['resultados'][0]['codigo_ibge'] !== '0000001' || hash_file('sha256', $fixture) !== $sourceHash) {
+        throw new RuntimeException('Consulta JSON deve preservar registros sem ponto, códigos textuais e arquivo original');
+    }
     unlink($fixture);
     if (requestStatisticsFixture($kernel, '/api/municipios', 500) !== $error) {
         throw new RuntimeException('Arquivo ausente deve produzir erro estável');
@@ -86,4 +107,4 @@ try {
 } finally {
     if (is_file($fixture)) unlink($fixture);
 }
-echo "18 cenários HTTP para estatísticas e integridade do catálogo passaram\n";
+echo "22 cenários HTTP para estatísticas e integridade do catálogo passaram\n";
