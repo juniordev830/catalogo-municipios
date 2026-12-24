@@ -104,11 +104,25 @@ final class IbgeCache
         try {
             if (!flock($lock, LOCK_EX | LOCK_NB)) throw new \RuntimeException('Outra atualização está em andamento.');
             self::checkRegular($destination);
+            $previous = null;
             if (is_file($destination)) {
                 $previous = Catalog::validate(json_decode(CatalogFile::read($destination), true, 64, JSON_THROW_ON_ERROR));
                 if ($previous['fonte'] !== self::SOURCE) throw new \RuntimeException('Arquivo existente não é cache IBGE; não será sobrescrito.');
             }
             $catalog = self::normalize($fetch(), $date);
+            if ($previous !== null) {
+                if ($date < $previous['atualizado_em']) {
+                    throw new \RuntimeException('Data de recuperação anterior à do cache; preserve o arquivo existente.');
+                }
+                // A plausible national total alone does not detect partial snapshots
+                // or unexpected code substitutions; keep previously observed IDs.
+                $incoming = array_fill_keys(array_column($catalog['municipios'], 'id'), true);
+                foreach ($previous['municipios'] as $municipality) {
+                    if (!isset($incoming[$municipality['id']])) {
+                        throw new \RuntimeException('Resposta IBGE sem código anterior; revise a mudança territorial antes de substituir o cache.');
+                    }
+                }
+            }
             $encoded = json_encode($catalog, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
             if (strlen($encoded) > self::MAX_BYTES) throw new \RuntimeException('Cache convertido excede 5 MB.');
             $temporary = @tempnam($path, '.ibge-tmp-');

@@ -67,6 +67,18 @@ try {
     check(hash_file('sha256',$file)===$hash, 'Falha de rede alterou cache');
     rejects(fn()=>IbgeCache::refresh($directory, fn()=>'[]', '2027-01-01'), 'Resposta parcial aceita');
     check(hash_file('sha256',$file)===$hash, 'Falha de validação alterou cache');
+    $missing = $rows;
+    array_pop($missing);
+    // A partial response may pass the national minimum and still cover all 27 UFs.
+    check(count(IbgeCache::normalize(json_encode($missing, JSON_THROW_ON_ERROR), '2027-01-01')['municipios']) === 5129, 'Fixture de resposta incompleta inválida');
+    rejects(fn()=>IbgeCache::refresh($directory, fn()=>json_encode($missing, JSON_THROW_ON_ERROR), '2027-01-01'), 'Resposta com município anterior ausente aceita');
+    check(hash_file('sha256',$file)===$hash, 'Resposta com ausência alterou cache');
+    $replaced = $rows;
+    $replaced[0]['id'] = 1100999;
+    rejects(fn()=>IbgeCache::refresh($directory, fn()=>json_encode($replaced, JSON_THROW_ON_ERROR), '2027-01-01'), 'Troca de código sem revisão aceita');
+    check(hash_file('sha256',$file)===$hash, 'Troca de código alterou cache');
+    rejects(fn()=>IbgeCache::refresh($directory, fn()=>$fixture, '2026-12-30'), 'Data de recuperação regressiva aceita');
+    check(hash_file('sha256',$file)===$hash, 'Data regressiva alterou cache');
     $lock=fopen($directory.'/.ibge-refresh.lock','c');
     flock($lock, LOCK_EX);
     rejects(fn()=>IbgeCache::refresh($directory, fn()=>$fixture, '2027-01-01'), 'Concorrência não bloqueada');
@@ -74,6 +86,13 @@ try {
     check(hash_file('sha256',$file)===$hash, 'Concorrência alterou cache');
     IbgeCache::refresh($directory, fn()=>$fixture, '2027-01-01');
     check(hash_file('sha256',$file)!==$hash && json_decode(file_get_contents($file),true)['atualizado_em']==='2027-01-01', 'Cache não atualizou');
+    $expanded = $rows;
+    $expanded[0]['nome'] = 'Município fictício renomeado';
+    $expanded[] = $rows[0];
+    $expanded[count($expanded)-1]['id'] = 1100999;
+    $result = IbgeCache::refresh($directory, fn()=>json_encode($expanded, JSON_THROW_ON_ERROR), '2027-01-01');
+    $newCatalog = json_decode(file_get_contents($file), true, 64, JSON_THROW_ON_ERROR);
+    check($result['total'] === 5131 && $newCatalog['municipios'][0]['nome'] === 'Município fictício renomeado', 'Adição ou renomeação legítima rejeitada');
     check(glob($directory.'/.ibge-tmp-*')===[], 'Arquivo temporário residual');
     unlink($file); file_put_contents($file, 'não sobrescrever');
     rejects(fn()=>IbgeCache::refresh($directory, fn()=>$fixture, '2027-01-01'), 'Arquivo alheio sobrescrito');
