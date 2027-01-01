@@ -21,10 +21,10 @@ flowchart TD
         api("API Laravel opcional<br/>CatalogController.php")
     end
     subgraph dominio["Regras compartilhadas"]
-        catalogo("Validação, filtros e estatísticas<br/>src/Catalog.php")
+        catalogo("Validação, filtros, estatísticas, cobertura e faixas<br/>src/Catalog.php")
     end
     subgraph saidas["Canais de saída"]
-        terminal("JSON, CSV ou GeoJSON<br/>catalog.php · stdout")
+        terminal("JSON (inclui resumos), CSV ou GeoJSON<br/>catalog.php · stdout")
         http("JSON, CSV ou GeoJSON<br/>CatalogController.php · HTTP")
     end
     refresh -->|HTTPS explícito| ibge
@@ -39,6 +39,11 @@ flowchart TD
     api -->|aplica consulta| catalogo
     cli -->|escreve resultado| terminal
     api -->|responde à rota| http
+
+    sourcePackage("Fontes permitidas + fixtures sintéticas")
+    packageCheck("Manifesto SHA-256 e verificação ZIP<br/>scripts/package_cli.py")
+    sourcePackage --> packageCheck
+    packageCheck -->|"Publicação local exclusiva"| candidateZip("ZIP candidato")
 
     classDef dados fill:#DCECFB,stroke:#587B9A,color:#172C42
     classDef entrada fill:#DDF2E6,stroke:#498467,color:#193B2C
@@ -87,7 +92,12 @@ CLI: PHP 8.3 ou superior, sem Composer e sem dependências externas. A API opcio
 A receita gera um ZIP determinístico somente com os arquivos da CLI, exemplos
 sintéticos conferidos por hash, [guia de uso](docs/USO_CANDIDATO.md) e
 manifesto SHA-256. Não inclui cache real, segredos, `vendor/` ou API Laravel,
-nem baixa dependências ou publica arquivos.
+nem baixa dependências ou publica arquivos. O ZIP é gravado em diretório
+temporário privado no mesmo sistema de arquivos e publicado somente após
+ser fechado, por link físico exclusivo, sem sobrescrever destino concorrente.
+Use pasta pai confiável e sistema de arquivos com suporte a links físicos; uma
+interrupção abrupta pode deixar temporários e não há garantia de durabilidade
+após perda de energia.
 
 ```sh
 mkdir -p build
@@ -97,6 +107,7 @@ python3 scripts/benchmark_cli.py
 ```
 
 O teste cria dois ZIPs idênticos, recusa sobrescrita e mudança de fixture,
+verifica ausência de ZIP parcial e preservação de destino concorrente,
 confere exclusão de arquivos não autorizados, valida hashes e executa consultas
 JSON/CSV/GeoJSON na pasta extraída. Não é autorização de distribuição comercial:
 a licença autoral e condições dos dados específicos ainda não foram resolvidas.
@@ -198,6 +209,25 @@ Use `-` no lugar do arquivo para encadear o catálogo sem gravar um JSON tempor�
 A entrada padrão usa o mesmo limite de 5 MB e as mesmas validações do arquivo.
 Para consultar um arquivo realmente chamado `-`, informe o caminho `./-`.
 
+Para avaliar a qualidade do cadastro filtrado, use
+`php catalog.php examples/catalogo.json --uf=RN --format=cobertura`.
+O JSON contém o total e, por UF, as contagens de municípios com código IBGE,
+população, coordenadas e todos os três campos. Zero é um valor presente;
+campo nulo é ausente. O resumo considera todos os resultados antes da paginação,
+não lista registros e não modifica a origem. Não é uma confirmação de validade
+ou atualização dos dados perante o IBGE.
+
+Para comparar o porte dos municípios da seleção, use
+`php catalog.php examples/catalogo.json --uf=RN --format=faixas-populacao`.
+O resultado contém o total e as contagens por UF nas faixas ilustrativas
+de 0–9.999, 10.000–99.999, 100.000–999.999, 1 milhão ou mais, e sem dado.
+São contagens de registros, não estimativas populacionais, nem classes oficiais do IBGE.
+Os limites são inclusivos, zero pertence à primeira faixa e nulo fica separado.
+Os filtros valem para todo o catálogo validado; paginação e ordenação não alteram
+os totais. Não lista municípios nem soma populações, evitando estouro dessa soma.
+UFs sem resultados não aparecem; cada UF selecionada inclui faixas com zero.
+A operação é local e não altera o arquivo.
+
 Para integrar com outro script, `--format=codigos-ibge` retorna só o total,
 a paginação e a lista de códigos como texto. Registros sem código são excluídos
 antes da paginação, e `--ibge=ausente` não é compatível com esse formato.
@@ -269,10 +299,14 @@ Mantido por [João Junior](https://github.com/juniordev830).
 
 ## Integração Laravel 13
 
-Conversão tipada de filtros HTTP, paginação, exportações CSV e GeoJSON. [Instalação, endpoints, autenticação e testes](laravel/README.md). A integração está na branch principal; a CLI independente não precisa do Laravel.
+Conversão tipada de filtros HTTP, inclusive lista de UFs, código IBGE, cobertura de campos e retângulo geográfico, com paginação e exportações CSV e GeoJSON. [Instalação, endpoints, autenticação e testes](laravel/README.md). A integração está na branch principal; a CLI independente não precisa do Laravel.
 
 Use `--ufs=RN,PB` para consultar vários estados de uma vez. O filtro ignora
 diferenças de maiúsculas e siglas repetidas e é aplicado antes da paginação.
 Funciona com JSON, CSV, GeoJSON e contagem. Use `--uf` ou `--ufs`, não ambos.
 
 A API Laravel reutiliza a leitura limitada a 5 MB da CLI, aceita BOM UTF-8 e retorna erro HTTP 500 genérico se o catálogo do servidor estiver ilegível, ausente ou inválido. Filtros inválidos em catálogo disponível retornam 422. Consulte [o guia da API](laravel/README.md).
+
+## Verificação do pacote candidato antes da extração
+
+Execute na árvore do projeto: `python scripts/package_cli.py --verify caminho.zip`. A validação não extrai arquivos: confere lista exata, membros regulares, limite de 2 MB, manifesto SHA-256 e fixtures sintéticas aprovadas. Não comprova autoria ou autenticidade: obtenha o pacote de fonte confiável.
