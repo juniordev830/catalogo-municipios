@@ -31,7 +31,7 @@ Filtros:
 
 Saída:
   --sort=nome --order=asc --limit=50 --offset=0
-  --format=json|csv|geojson|contagem|codigos-ibge
+  --format=json|csv|geojson|contagem|codigos-ibge|cobertura|faixas-populacao
 
 HELP;
     if (in_array($arguments[1] ?? '', ['-h', '--help'], true)) {
@@ -96,7 +96,7 @@ HELP;
             return 2;
         }
     }
-    if (!in_array($format, ['json', 'csv', 'geojson', 'contagem', 'codigos-ibge', 'stats'], true)) {
+    if (!in_array($format, ['json', 'csv', 'geojson', 'contagem', 'codigos-ibge', 'cobertura', 'faixas-populacao', 'stats'], true)) {
         fwrite(STDERR, "Formato inválido: $format\n");
         return 2;
     }
@@ -122,12 +122,14 @@ HELP;
         $catalog = Catalog::validate($input);
         if ($format === 'stats') {
             $output = Catalog::statistics($catalog);
+        } elseif ($format === 'faixas-populacao') {
+            $output = Catalog::populationBands($catalog, $options);
         } else {
             if ($format === 'geojson') {
                 // Page the features that can actually be emitted.
                 $options['coordenadas'] ??= 'presentes';
             }
-            $search = Catalog::search($catalog, $options);
+            $search = Catalog::search($catalog, $options, $format === 'cobertura');
             $output = match ($format) {
                 'csv' => Catalog::csv($search),
                 'geojson' => Catalog::geojson($search),

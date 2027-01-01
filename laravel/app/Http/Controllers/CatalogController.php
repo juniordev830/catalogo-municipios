@@ -47,7 +47,7 @@ final class CatalogController
         try {
             $filters = $request->filters();
             // Like the CLI, page the points that can actually be exported.
-            if ($format === 'geojson') $filters['coordenadas'] = 'presentes';
+            if ($format === 'geojson') $filters['coordenadas'] ??= 'presentes';
             $result = Catalog::search($catalog, $filters);
             if ($format === 'geojson') {
                 return response()->json(Catalog::geojson($result))->header('Content-Type', 'application/geo+json');

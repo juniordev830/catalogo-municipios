@@ -804,6 +804,96 @@ $tests = [
             unlink($file);
         }
     },
+    'CLI summarizes field coverage for the complete filtered selection' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $contents = json_encode(sampleCatalog(), JSON_THROW_ON_ERROR);
+            file_put_contents($file, $contents);
+            [$status, $out, $error] = executeCli([$file, '--format=cobertura',
+                '--ufs=RN,PE', '--limit=1', '--offset=99']);
+            equal(0, $status, $error);
+            equal(['total' => 4, 'cobertura_por_uf' => [
+                'PE' => ['total' => 1, 'com_ibge' => 0, 'com_populacao' => 1, 'com_coordenadas' => 1, 'completo' => 0],
+                'RN' => ['total' => 3, 'com_ibge' => 2, 'com_populacao' => 2, 'com_coordenadas' => 2, 'completo' => 2],
+            ]], json_decode($out, true, 32, JSON_THROW_ON_ERROR));
+            [$status, $out, $error] = executeCli([$file, '--format=cobertura',
+                '--uf=RN', '--cadastro=incompleto']);
+            equal(0, $status, $error);
+            equal(['total' => 1, 'cobertura_por_uf' => [
+                'RN' => ['total' => 1, 'com_ibge' => 0, 'com_populacao' => 0, 'com_coordenadas' => 0, 'completo' => 0],
+            ]], json_decode($out, true, 32, JSON_THROW_ON_ERROR));
+            [$status, $out, $error] = executeCli([$file, '--format=cobertura', '--uf=AC']);
+            equal(0, $status, $error);
+            equal(['total' => 0, 'cobertura_por_uf' => []], json_decode($out, true, 32, JSON_THROW_ON_ERROR));
+            [$status, $out] = executeCli([$file, '--format=cobertura', '--limit=0']);
+            equal(2, $status);
+            equal('', $out);
+            equal($contents, file_get_contents($file));
+            $zero = sampleCatalog();
+            $zero['municipios'][0]['populacao'] = 0;
+            $zero['municipios'][0]['latitude'] = 0;
+            $zero['municipios'][0]['longitude'] = 0;
+            file_put_contents($file, json_encode($zero, JSON_THROW_ON_ERROR));
+            [$status, $out, $error] = executeCli([$file, '--format=cobertura', '--codigo-ibge=2408102']);
+            equal(0, $status, $error);
+            equal(['total' => 1, 'cobertura_por_uf' => [
+                'RN' => ['total' => 1, 'com_ibge' => 1, 'com_populacao' => 1, 'com_coordenadas' => 1, 'completo' => 1],
+            ]], json_decode($out, true, 32, JSON_THROW_ON_ERROR));
+            $zero['municipios'][2]['uf'] = 'XX';
+            file_put_contents($file, json_encode($zero, JSON_THROW_ON_ERROR));
+            [$status, $out] = executeCli([$file, '--format=cobertura', '--uf=RN']);
+            equal(2, $status);
+            equal('', $out);
+        } finally {
+            unlink($file);
+        }
+    },
+    'CLI population bands count the filtered selection including unknown and boundaries' => function (): void {
+        $input = sampleCatalog(['municipios' => []]);
+        $values = [null, 0, 9999, 10000, 99999, 100000, 999999, 1000000, PHP_INT_MAX];
+        foreach ($values as $index => $population) {
+            $input['municipios'][] = ['id' => $index + 1, 'nome' => 'Aurora ' . $index,
+                'uf' => $index === 8 ? 'PE' : 'RN', 'populacao' => $population];
+        }
+        $file = tempnam(sys_get_temp_dir(), 'catalog');
+        try {
+            $contents = json_encode($input, JSON_THROW_ON_ERROR);
+            file_put_contents($file, $contents);
+            [$status, $out, $error] = executeCli([$file, '--format=faixas-populacao',
+                '--uf=RN', '--limit=1', '--offset=99']);
+            equal(0, $status, $error);
+            equal(['total' => 8, 'faixas_por_uf' => ['RN' => [
+                'sem_dado' => 1, '0_a_9999' => 2, '10000_a_99999' => 2,
+                '100000_a_999999' => 2, '1000000_ou_mais' => 1,
+            ]]], json_decode($out, true, 32, JSON_THROW_ON_ERROR));
+            [$status, $out, $error] = executeCli([$file, '--format=faixas-populacao',
+                '--min-pop=1000000']);
+            equal(0, $status, $error);
+            $data = json_decode($out, true, 32, JSON_THROW_ON_ERROR);
+            equal(2, $data['total']);
+            equal(['PE', 'RN'], array_keys($data['faixas_por_uf']));
+            foreach ($data['faixas_por_uf'] as $counts) {
+                equal(1, array_sum($counts));
+                equal(1, $counts['1000000_ou_mais']);
+            }
+            [$status, $out] = executeCli([$file, '--format=faixas-populacao', '--uf=AC']);
+            equal(0, $status);
+            equal(['total' => 0, 'faixas_por_uf' => []], json_decode($out, true));
+            foreach (['--limit=0', '--uf=XX'] as $bad) {
+                [$status, $out] = executeCli([$file, '--format=faixas-populacao', $bad]);
+                equal(2, $status);
+                equal('', $out);
+            }
+            equal($contents, file_get_contents($file));
+            $input['municipios'][8]['populacao'] = -1;
+            file_put_contents($file, json_encode($input, JSON_THROW_ON_ERROR));
+            [$status, $out] = executeCli([$file, '--format=faixas-populacao', '--uf=RN']);
+            equal(2, $status);
+            equal('', $out);
+        } finally {
+            unlink($file);
+        }
+    },
     'CLI exports only IBGE codes as strings and pages after dropping missing codes' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'catalog');
         try {

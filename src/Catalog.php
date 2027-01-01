@@ -85,7 +85,18 @@ final class Catalog
      * Search with stable pagination, accent-insensitive text and optional radius.
      * The input must already be validated by validate().
      */
-    public static function search(array $catalog, array $options = []): array
+    public static function search(array $catalog, array $options = [], bool $coverageOnly = false): array
+    {
+        return self::query($catalog, $options, $coverageOnly ? 'coverage' : null);
+    }
+
+    /** Count municipalities by illustrative population bands, not official IBGE classes. */
+    public static function populationBands(array $catalog, array $options = []): array
+    {
+        return self::query($catalog, $options, 'populationBands');
+    }
+
+    private static function query(array $catalog, array $options, ?string $summary): array
     {
         if (!isset($catalog['municipios'], $catalog['fonte'], $catalog['atualizado_em'])) {
             throw new \InvalidArgumentException('Catálogo não validado');
@@ -213,14 +224,53 @@ final class Catalog
                     continue;
                 }
                 $city['distancia_km'] = round($distance, 2);
-                if ($sort === 'distancia') {
+                if ($summary === null && $sort === 'distancia') {
                     $sortValues[$city['id']] = $distance;
                 }
             }
-            if ($sort === 'nome') {
+            if ($summary === null && $sort === 'nome') {
                 $sortValues[$city['id']] = $normalizedName ?? self::normalize($city['nome']);
             }
             $filtered[] = $city;
+        }
+
+        if ($summary === 'coverage') {
+            $coverage = [];
+            foreach ($filtered as $city) {
+                $uf = $city['uf'];
+                $coverage[$uf] ??= ['total' => 0, 'com_ibge' => 0, 'com_populacao' => 0,
+                    'com_coordenadas' => 0, 'completo' => 0];
+                $hasCode = $city['codigo_ibge'] !== null;
+                $hasPopulation = $city['populacao'] !== null;
+                $hasCoordinates = $city['latitude'] !== null;
+                $coverage[$uf]['total']++;
+                $coverage[$uf]['com_ibge'] += (int) $hasCode;
+                $coverage[$uf]['com_populacao'] += (int) $hasPopulation;
+                $coverage[$uf]['com_coordenadas'] += (int) $hasCoordinates;
+                $coverage[$uf]['completo'] += (int) ($hasCode && $hasPopulation && $hasCoordinates);
+            }
+            ksort($coverage);
+            return ['total' => count($filtered), 'cobertura_por_uf' => $coverage];
+        }
+
+        if ($summary === 'populationBands') {
+            $bands = [];
+            foreach ($filtered as $city) {
+                $uf = $city['uf'];
+                $bands[$uf] ??= ['sem_dado' => 0, '0_a_9999' => 0,
+                    '10000_a_99999' => 0, '100000_a_999999' => 0, '1000000_ou_mais' => 0];
+                $population = $city['populacao'];
+                $band = match (true) {
+                    $population === null => 'sem_dado',
+                    $population < 10000 => '0_a_9999',
+                    $population < 100000 => '10000_a_99999',
+                    $population < 1000000 => '100000_a_999999',
+                    default => '1000000_ou_mais',
+                };
+                $bands[$uf][$band]++;
+            }
+            ksort($bands);
+            return ['total' => count($filtered), 'faixas_por_uf' => $bands];
         }
 
         $usesSortValues = $sort === 'nome' || $sort === 'distancia';

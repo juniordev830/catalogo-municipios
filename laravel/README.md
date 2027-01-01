@@ -22,14 +22,14 @@ Copie `.env.example` para `.env` somente em instalação nova. Não versione ess
 
 | Método | Rota | Uso |
 |---|---|---|
-| GET | `/api/municipios` | Busca com `uf`, `termo`, `min_pop`, `max_pop`, `sort`, `order`, `limit`, `offset`, `latitude`, `longitude`, `raio_km` |
+| GET | `/api/municipios` | Busca com `uf`, `ufs`, `termo`, `codigo_ibge`, `ibge`, `populacao`, `coordenadas`, `cadastro`, `bbox`, `min_pop`, `max_pop`, `sort`, `order`, `limit`, `offset`, `latitude`, `longitude`, `raio_km` |
 | GET | `/api/municipios/estatisticas` | Estatísticas do catálogo local |
 | GET | `/api/municipios/exportar/csv` | Mesmos filtros e paginação; CSV com proteção de fórmulas do domínio |
 | GET | `/api/municipios/exportar/geojson` | Mesmos filtros; coordenadas em longitude/latitude |
 
 `CatalogRequest` valida e converte os parâmetros numéricos de URL antes de chamar `Municipios\Catalog`. A CLI mantém a validação estrita original. `CatalogController` reutiliza busca e exportação existentes. Por padrão, o catálogo é o JSON fictício em `examples/catalogo.json`, não uma base nacional atualizada. Para consultar o cache do IBGE, execute o atualizador documentado no README da raiz e configure MUNICIPIOS_CATALOG_PATH com o caminho absoluto local do cache. Reinicie o servidor (e limpe configuração em cache se necessário). A configuração não é um parâmetro HTTP; a API nunca atualiza nem consulta o IBGE diretamente.
 
-Os filtros da tabela são o contrato HTTP; opções adicionais da CLI (como código IBGE, cobertura de campos e contagens) ainda não têm equivalentes HTTP. Os códigos IBGE presentes nos resultados JSON continuam sendo strings. GeoJSON pagina exclusivamente registros que possuem latitude e longitude, antes de aplicar limite e deslocamento, como na CLI. Registros sem coordenadas ainda aparecem em JSON e CSV.
+Os filtros da tabela são o contrato HTTP e reutilizam as mesmas regras da CLI. Use `ufs=RN,PB` ou `uf=RN`, nunca ambos; `codigo_ibge` é uma string de sete dígitos. `ibge` e `populacao` aceitam `presente|ausente`; `coordenadas` aceita `presentes|ausentes`; `cadastro` aceita `completo|incompleto`; `bbox` contém oeste,sul,leste,norte. Filtros inválidos retornam 422. Os formatos de contagem e códigos exclusivos continuam disponíveis na CLI. Os códigos IBGE presentes nos resultados JSON continuam sendo strings. GeoJSON, por padrão, pagina exclusivamente registros que possuem latitude e longitude, antes de aplicar limite e deslocamento, como na CLI; se `coordenadas=ausentes` for explicitamente solicitado, não há pontos a exportar. Registros sem coordenadas ainda aparecem em JSON e CSV.
 
 Exemplo: `curl 'http://127.0.0.1:8000/api/municipios?uf=RN&limit=1&offset=0'`.
 

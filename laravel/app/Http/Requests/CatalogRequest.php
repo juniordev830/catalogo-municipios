@@ -12,6 +12,13 @@ final class CatalogRequest extends FormRequest
     {
         return [
             'uf' => ['sometimes', 'string', 'size:2'],
+            'ufs' => ['sometimes', 'required', 'string', 'max:134'],
+            'codigo_ibge' => ['sometimes', 'required', 'string', 'regex:/^\d{7}$/D'],
+            'ibge' => ['sometimes', 'required', 'in:presente,ausente'],
+            'populacao' => ['sometimes', 'required', 'in:presente,ausente'],
+            'coordenadas' => ['sometimes', 'required', 'in:presentes,ausentes'],
+            'cadastro' => ['sometimes', 'required', 'in:completo,incompleto'],
+            'bbox' => ['sometimes', 'required', 'string', 'max:150'],
             'termo' => ['sometimes', 'string', 'max:200'],
             'min_pop' => ['sometimes', 'integer', 'min:0'],
             'max_pop' => ['sometimes', 'integer', 'min:0'],

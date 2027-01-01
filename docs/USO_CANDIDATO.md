@@ -8,17 +8,27 @@ publicado automaticamente.
 
 ## Instalação e uso
 
-Extraia em um diretório novo. Requer PHP CLI 8.3+ (64 bits), sem Composer.
+Antes de extrair, na árvore do projeto execute `python scripts/package_cli.py --verify caminho.zip`. O verificador lê somente arquivos ZIP regulares de até 2 MB, confere nomes exatos e únicos, CRC, SHA-256 e fixtures aprovadas, sem extrair. Não substitui a verificação de procedência do arquivo. Extraia em um diretório novo. Requer PHP CLI 8.3+ (64 bits), sem Composer.
 No Linux, confira os hashes no diretório extraído com `sha256sum -c SHA256SUMS`.
 O manifesto verifica integridade, não autenticidade criptográfica do produtor.
+O ZIP é publicado completo por link físico exclusivo após gravação em
+diretório temporário privado (arquivo modo 0600 em POSIX). Requer pasta
+pai confiável e suporte a links físicos; interrupção abrupta pode deixar
+temporários e não há garantia de durabilidade após perda de energia.
 
 ```sh
 php main.php --self-test
 php catalog.php --help
 php catalog.php examples/catalogo.json --uf=RN --termo=natal
 php catalog.php examples/catalogo.json --uf=RN --format=csv
+php catalog.php examples/catalogo.json --uf=RN --format=cobertura
+php catalog.php examples/catalogo.json --uf=RN --format=faixas-populacao
 php catalog.php examples/catalogo-com-coordenadas.json --format=geojson
 ```
+
+As faixas populacionais são ilustrativas e agregam por UF (incluem zero e ausência separadamente), após filtros e antes de paginação. Não representam classes oficiais do IBGE.
+
+A cobertura conta, por UF, os campos presentes e os cadastros completos na seleção filtrada, antes de paginar; não implica validação oficial dos dados.
 
 As consultas não acessam a rede nem alteram o catálogo de entrada. A saída vai
 para stdout; erros são informados em stderr com código não zero. Os exemplos
